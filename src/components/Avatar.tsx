@@ -272,7 +272,7 @@ export function AvatarFocus({ m, bf, bfText, look = DEFAULT_LOOK, unit, start, g
       <div className="holo-stage-lg">
         {view === 'front'
           ? <FocusFront m={m} bf={bf} ghost={ghost} look={look} unit={unit} start={start} sample={sample} active={active} onPick={(k) => setActive(active === k ? null : k)} />
-          : <svg className="holo-svg" role="img" aria-label="Side view of your body scan" viewBox="-40 -6 220 384"><Defs id="sx" h={400} /><SideBody m={m} bf={bf} ghost={ghost} id="sx" look={look} /></svg>}
+          : <svg className="holo-svg" role="img" aria-label="Side view of your body scan" viewBox={`${66 - (FRONT_W + PAD * 2) / 2} -6 ${FRONT_W + PAD * 2} 384`} preserveAspectRatio="xMidYMid meet"><Defs id="sx" h={400} /><SideBody m={m} bf={bf} ghost={ghost} id="sx" look={look} /></svg>}
       </div>
       <div className="holo-foot col" onClick={stop}>
         <div className="seg" role="group" aria-label="View" style={{ alignSelf: 'center' }}>
