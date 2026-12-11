@@ -22,9 +22,9 @@ function Defs({ id, h }: { id: string; h: number }) {
   return (
     <defs>
       <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#FFE3C2" stopOpacity=".5" />
-        <stop offset=".45" stopColor="#F59239" stopOpacity=".26" />
-        <stop offset="1" stopColor="#B0300E" stopOpacity=".2" />
+        <stop offset="0" stopColor="#FFE3C2" />
+        <stop offset=".45" stopColor="#F59239" stopOpacity=".75" />
+        <stop offset="1" stopColor="#B0300E" stopOpacity=".6" />
       </linearGradient>
       <radialGradient id={`${id}-core`} cx=".5" cy=".3" r=".55">
         <stop offset="0" stopColor="#FFE3C2" stopOpacity=".45" />
@@ -94,8 +94,8 @@ function FrontBody({ m, bf, ghost, id, look, h, dots, active }: { m: M; bf: numb
     <g>
       <Base id={id} cx={c} rx={62} top={60} />
       <clipPath id={`${id}-clip`}>{shape.map((d, i) => <path key={i} d={d} />)}</clipPath>
-      <g filter={`url(#${id}-glow)`} opacity=".42">{shape.map((d, i) => <path key={i} d={d} fill="#F59239" />)}</g>
-      {shape.map((d, i) => <path key={'f' + i} d={d} fill={`url(#${id}-fill)`} />)}
+      <g filter={`url(#${id}-glow)`} opacity=".35">{shape.map((d, i) => <path key={i} d={d} fill="#F59239" />)}</g>
+      <g opacity=".4">{shape.map((d, i) => <path key={'f' + i} d={d} fill={`url(#${id}-fill)`} />)}</g>
       <g clipPath={`url(#${id}-clip)`}>
         <rect x="0" y="0" width={FRONT_W} height="372" fill={`url(#${id}-core)`} />
         <rect x="0" y="0" width={FRONT_W} height="372" fill={`url(#${id}-scan)`} />
@@ -138,8 +138,8 @@ function SideBody({ m, bf, ghost, id, look }: { m: M; bf: number; ghost?: M | nu
     <g>
       <Base id={id} cx={66} rx={42} top={60} />
       <clipPath id={`${id}-clip`}>{shape.map((d, i) => <path key={i} d={d} />)}</clipPath>
-      <g filter={`url(#${id}-glow)`} opacity=".42">{shape.map((d, i) => <path key={i} d={d} fill="#F59239" />)}</g>
-      {shape.map((d, i) => <path key={'f' + i} d={d} fill={`url(#${id}-fill)`} />)}
+      <g filter={`url(#${id}-glow)`} opacity=".35">{shape.map((d, i) => <path key={i} d={d} fill="#F59239" />)}</g>
+      <g opacity=".4">{shape.map((d, i) => <path key={'f' + i} d={d} fill={`url(#${id}-fill)`} />)}</g>
       <g clipPath={`url(#${id}-clip)`}>
         <rect x="0" y="0" width="140" height="372" fill={`url(#${id}-core)`} />
         <rect x="0" y="0" width="140" height="372" fill={`url(#${id}-scan)`} />
@@ -187,7 +187,7 @@ function spread(ys: number[], gap: number, lo: number, hi: number) {
   return out;
 }
 
-const PAD = 96; // room each side of the figure for labels
+const PAD = 86; // room each side of the figure for labels
 
 /** The focused scan: a large hologram with each measurement joined to its spot on the body. */
 function FocusFront({ m, bf, ghost, look, unit, start, sample, active, onPick }: { m: M; bf: number; ghost?: M | null; look: AvatarFeatures; unit: BodyUnit; start?: M | null; sample: boolean; active: MeasureKey | null; onPick: (k: MeasureKey) => void }) {
@@ -215,12 +215,12 @@ function FocusFront({ m, bf, ghost, look, unit, start, sample, active, onPick }:
           const col = on ? GOLD : SOFT;
           return (
             <g key={k} className="holo-point" onClick={pick(k)} role="button" aria-pressed={on} aria-label={sample ? SHORT[k] : `${SHORT[k]} ${val} ${unit}`}>
-              <path d={`M${p[0]} ${p[1]} L${elbow} ${y} L${left ? lx + 64 : lx - 64} ${y}`} fill="none" stroke={col} strokeOpacity={on ? 0.9 : 0.42} strokeWidth=".8" strokeDasharray={on ? undefined : '1.5 3'} />
+              <path d={`M${p[0]} ${p[1]} L${elbow} ${y} L${left ? lx + 60 : lx - 60} ${y}`} fill="none" stroke={col} strokeOpacity={on ? 0.9 : 0.42} strokeWidth=".8" strokeDasharray={on ? undefined : '1.5 3'} />
               <circle cx={elbow} cy={y} r="1.5" fill={col} fillOpacity=".75" />
               <circle cx={p[0]} cy={p[1]} r={on ? 6 : 5} fill="rgba(10,16,38,.35)" stroke={col} strokeOpacity=".85" strokeWidth=".9" />
               <circle cx={p[0]} cy={p[1]} r="2.2" fill={col} />
               <circle cx={p[0]} cy={p[1]} r="15" fill="transparent" />
-              <rect x={left ? lx - 4 : lx - 92} y={y - 26} width="96" height="46" fill="transparent" />
+              <rect x={left ? lx - 4 : lx - 82} y={y - 26} width="86" height="46" fill="transparent" />
               <text x={lx} y={y - 8} textAnchor={left ? 'start' : 'end'} className="holo-label" fill={on ? GOLD : '#A7AECB'}>{SHORT[k]}</text>
               <text x={lx} y={y + 12} textAnchor={left ? 'start' : 'end'} className="holo-value" fill={on ? GOLD : '#F5F3EF'}>
                 {sample ? '—' : val}{!sample && <tspan className="holo-unit" fill="#A7AECB"> {unit}</tspan>}
