@@ -44,7 +44,7 @@ a { color: var(--gold); }
 /* Background: a still, warm glow at the top fading into deep navy, with a faint star map. */
 .app, .overlay {
   background:
-    radial-gradient(120% 55% at 85% -8%, rgba(255, 155, 74, .30), rgba(255, 107, 94, .10) 45%, transparent 70%),
+    radial-gradient(120% 55% at 85% -8%, rgba(255, 165, 80, .34), rgba(255, 130, 70, .09) 45%, transparent 70%),
     radial-gradient(80% 40% at 0% 0%, rgba(255, 181, 71, .12), transparent 70%),
     radial-gradient(90% 50% at 10% 105%, rgba(138, 92, 200, .16), transparent 70%),
     linear-gradient(180deg, #121733 0%, var(--bg) 35%, var(--bg-deep) 100%);
@@ -80,12 +80,12 @@ button.card:active { transform: scale(.98); }
     linear-gradient(160deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .03));
 }
 /* Rich, dark tiles for the pinned lifts: warm amber and deep plum, with a small star map. */
-.card.tile { position: relative; overflow: hidden; min-height: 132px; justify-content: flex-end; border-color: rgba(255, 255, 255, .06); }
+.card.tile { position: relative; overflow: hidden; min-height: 132px; padding-top: 44px; justify-content: flex-end; border-color: rgba(255, 255, 255, .06); }
 .card.tile { background: linear-gradient(165deg, #2A1C10 0%, #3B2512 55%, #6A3A16 100%); }
 .card.tile.plum { background: linear-gradient(165deg, #1A1130 0%, #2A1745 55%, #4A2858 100%); }
 .card.tile::before {
-  content: ''; position: absolute; inset: 0 0 auto auto; width: 90px; height: 70px; opacity: .8; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='70' viewBox='0 0 90 70'%3E%3Cpath d='M14 52 L40 30 L58 36 L78 12' fill='none' stroke='%23FFC27A' stroke-opacity='.55' stroke-width='1' stroke-dasharray='3 3'/%3E%3Ccircle cx='14' cy='52' r='3' fill='%23FFC27A'/%3E%3Ccircle cx='40' cy='30' r='1.8' fill='%23FFC27A'/%3E%3Ccircle cx='58' cy='36' r='1.8' fill='%23FFC27A' fill-opacity='.8'/%3E%3Ccircle cx='78' cy='12' r='2.4' fill='%23FFC27A'/%3E%3C/svg%3E") no-repeat;
+  content: ''; position: absolute; top: 8px; right: 8px; width: 72px; height: 34px; opacity: .85; pointer-events: none; background-size: contain !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='34' viewBox='0 0 90 70'%3E%3Cpath d='M14 52 L40 30 L58 36 L78 12' fill='none' stroke='%23FFC27A' stroke-opacity='.55' stroke-width='1' stroke-dasharray='3 3'/%3E%3Ccircle cx='14' cy='52' r='3' fill='%23FFC27A'/%3E%3Ccircle cx='40' cy='30' r='1.8' fill='%23FFC27A'/%3E%3Ccircle cx='58' cy='36' r='1.8' fill='%23FFC27A' fill-opacity='.8'/%3E%3Ccircle cx='78' cy='12' r='2.4' fill='%23FFC27A'/%3E%3C/svg%3E") no-repeat;
 }
 .card.tile.plum::before { filter: hue-rotate(220deg) saturate(.7) brightness(1.15); }
 .card.tile > * { position: relative; }
