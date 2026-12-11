@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { actions, MEASURE_KEYS, todayISO, useStore, type Measurement, type MeasureKey } from '../lib/store';
 import { bodyFatOn, parseDate } from '../lib/stats';
 import { SAMPLE } from '../lib/avatar';
-import { FrontAvatar, SideAvatar, setHeightCm } from '../components/Avatar';
+import { AvatarFocus, FrontAvatar, SideAvatar, setHeightCm } from '../components/Avatar';
 import { Icon, Sheet } from '../components/ui';
 import { Settings } from './Settings';
 import { avatarFromPhoto, useSyncStatus } from '../lib/sync';
@@ -69,6 +69,7 @@ export function Me() {
   const photo = useRef<HTMLInputElement>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoMsg, setPhotoMsg] = useState('');
+  const [scan, setScan] = useState<'front' | 'side' | null>(null);
   const sync = useSyncStatus();
   const onPhoto = async (f: File) => {
     setPhotoBusy(true); setPhotoMsg('');
@@ -113,9 +114,12 @@ export function Me() {
       </div>
 
       <section className="card col" style={{ gap: 8 }}>
-        <div className="row" style={{ justifyContent: 'center', alignItems: 'flex-end', gap: 18 }}>
-          <div className="col" style={{ alignItems: 'center' }}><FrontAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-f" look={set.avatar} /><span className="small muted" style={{ fontWeight: 800 }}>Front</span></div>
-          <div className="col" style={{ alignItems: 'center' }}><SideAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-s" look={set.avatar} /><span className="small muted" style={{ fontWeight: 800 }}>Side</span></div>
+        <div className="holo-stage col" style={{ gap: 4 }}>
+          <div className="row" style={{ justifyContent: 'center', alignItems: 'flex-end', gap: 18 }}>
+            <button className="holo-tap col" style={{ alignItems: 'center' }} onClick={() => setScan('front')} aria-label="Open the front body scan"><FrontAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-f" look={set.avatar} /><span className="small muted" style={{ fontWeight: 700 }}>Front</span></button>
+            <button className="holo-tap col" style={{ alignItems: 'center' }} onClick={() => setScan('side')} aria-label="Open the side body scan"><SideAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-s" look={set.avatar} /><span className="small muted" style={{ fontWeight: 700 }}>Side</span></button>
+          </div>
+          <span className="tiny muted" style={{ textAlign: 'center' }}>Tap the hologram to open your scan</span>
         </div>
         {ms.length > 1 && (
           <div className="field">
@@ -170,6 +174,7 @@ export function Me() {
         {cur && <span className="tiny muted">Last measured {parseDate(ms[ms.length - 1].date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}. {dueIn > 0 ? `Next one due in ${dueIn} day${dueIn === 1 ? '' : 's'}.` : 'Time for a new one.'} You get a reminder if measurement notifications are on.</span>}
       </section>
 
+      {scan && <AvatarFocus m={m} bf={bf} bfText={bfr ? `${bf.toFixed(1)}%` : '—'} look={set.avatar} unit={unit} start={startM && sel > 0 ? startM : null} ghost={ghostM} sample={!cur} view={scan} onClose={() => setScan(null)} />}
       {sheet && <MeasureSheet onClose={() => setSheet(false)} />}
       {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
     </main>

@@ -108,7 +108,27 @@ export function front(m: M, bf: number) {
     lines2([c + shW / 2 * 0.86, Y(.19)], up(0.2 * L1, bW * 0.25), up(0.46 * L1, bW * 0.14)); // delt heads
 
   var majorO = r1(0.45 + 0.5 * def);
+  // Where each tape measurement sits on the figure, for the hologram's labels and scan rings.
+  var flip = function (p: Pt): Pt { return [2 * c - p[0], p[1]]; };
+  var rot = r1(a1 * 180 / PI);
+  var arm = up(0.42 * L1, 0);
+  var pts: Record<MeasureKey, Pt> = {
+    neck: P(nW * 0.5, .13), shoulders: flip([c + shW / 2 + IN * 0.15, Y(.2)]), chest: flip(P(chW * 0.26, .245)),
+    biceps: up(0.42 * L1, bW * 0.55), waist: flip(P(waW / 2, .40)), hips: P(hiW / 2, .48),
+    thigh: flip(P(legC + thW * 0.53, .58)), calf: P(lk + caW * 0.5, .78)
+  };
+  type Ring = { key: MeasureKey; cx: number; cy: number; rx: number; rot: number };
+  var rings: Ring[] = [
+    { key: 'neck', cx: c, cy: Y(.13), rx: nW / 2, rot: 0 },
+    { key: 'chest', cx: c, cy: Y(.25), rx: chW / 2 * 0.98, rot: 0 },
+    { key: 'waist', cx: c, cy: Y(.40), rx: waW / 2, rot: 0 },
+    { key: 'hips', cx: c, cy: Y(.48), rx: hiW / 2, rot: 0 },
+    { key: 'thigh', cx: c + legC, cy: Y(.58), rx: thW / 2, rot: 0 }, { key: 'thigh', cx: c - legC, cy: Y(.58), rx: thW / 2, rot: 0 },
+    { key: 'calf', cx: c + lk, cy: Y(.78), rx: caW / 2 * 0.95, rot: 0 }, { key: 'calf', cx: c - lk, cy: Y(.78), rx: caW / 2 * 0.95, rot: 0 },
+    { key: 'biceps', cx: arm[0], cy: arm[1], rx: bW / 2, rot: -rot }, { key: 'biceps', cx: 2 * c - arm[0], cy: arm[1], rx: bW / 2, rot: rot }
+  ];
   return {
+    pts: pts, rings: rings,
     W: FRONT_W, c: c, torso: torso, legs: legs, upper: upper, fore: fore, hand: hand,
     muscles: { pec: pec, delt: delt, biceps: biceps, vmo: vmo, calfIn: calfIn, calfOut: calfOut },
     abs: abs, absFill: r1(def), absO: r1(0.85 * def),

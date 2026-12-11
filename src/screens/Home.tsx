@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { useStore, todayISO } from '../lib/store';
 import { bodyFatOn, durationMin, parseDate, setCount, sevenDayAvg, weekCount, weekStart, addDays, dayNumber, workoutDay } from '../lib/stats';
 import { goalPace, homeNote, liftInsight, weekPace, workoutPRs } from '../lib/insights';
 import { showW } from '../lib/units';
-import { FrontAvatar } from '../components/Avatar';
+import { AvatarFocus, FrontAvatar } from '../components/Avatar';
 import { SAMPLE } from '../lib/avatar';
 import { Icon, LineChart, Ring } from '../components/ui';
 import { useSyncStatus } from '../lib/sync';
@@ -27,7 +28,9 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
   const pace = goalPace(s.weighIns, goal, today);
   const meas = s.measurements[s.measurements.length - 1];
   const m = meas ?? SAMPLE;
-  const bf = bodyFatOn(s.weighIns, meas ?? null, s.settings.heightCm, today)?.value ?? 18;
+  const bfr = bodyFatOn(s.weighIns, meas ?? null, s.settings.heightCm, today);
+  const bf = bfr?.value ?? 18;
+  const [scan, setScan] = useState(false);
   const thisWeek = weekCount(s.workouts, weekStart(new Date()));
   const lastW = s.workouts[s.workouts.length - 1];
   const wp = weekPace(thisWeek, s.settings.weeklyTarget, !!lastW && workoutDay(lastW) === today, today);
@@ -57,9 +60,10 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
       </div>
 
       <div className="card hero row" style={{ alignItems: 'center', gap: 12 }}>
-        <button onClick={() => onGo('me')} aria-label="Open your avatar" style={{ background: 'none', border: 'none', padding: 0 }}>
+        <button className="holo-tap" onClick={() => setScan(true)} aria-label="Open your body scan">
           <FrontAvatar m={m} bf={bf} height={150} id="home" look={s.settings.avatar} />
         </button>
+        {scan && <AvatarFocus m={m} bf={bf} bfText={bfr ? `${bf.toFixed(1)}%` : '—'} look={s.settings.avatar} unit={s.settings.bodyUnit ?? 'in'} start={s.measurements.length > 1 ? s.measurements[0] : null} sample={!meas} onClose={() => setScan(false)} onMore={() => { setScan(false); onGo('me'); }} moreLabel={meas ? 'Open your measurements' : 'Add your measurements'} />}
         <div className="col" style={{ flex: 1, gap: 6, minWidth: 0 }}>
           <span className="eyebrow">{weighedToday ? 'This morning' : latest ? `Last: ${fmtDay(latest.date)}` : 'Weight'}</span>
           <span className="big">{latest ? showW(latest.weight, u) : '—'} <span className="small muted">{u}</span></span>
