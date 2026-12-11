@@ -1,3 +1,4 @@
+import { C } from '../lib/theme';
 import { useRef, useState } from 'react';
 import { actions, MEASURE_KEYS, todayISO, useStore, type Measurement, type MeasureKey } from '../lib/store';
 import { bodyFatOn, parseDate } from '../lib/stats';
@@ -114,19 +115,19 @@ export function Me() {
 
       <section className="card col" style={{ gap: 8 }}>
         <div className="row" style={{ justifyContent: 'center', alignItems: 'flex-end', gap: 18 }}>
-          <div className="col" style={{ alignItems: 'center' }}><FrontAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-f" look={set.avatar} /><span className="small muted" style={{ fontWeight: 800 }}>Front</span></div>
-          <div className="col" style={{ alignItems: 'center' }}><SideAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-s" look={set.avatar} /><span className="small muted" style={{ fontWeight: 800 }}>Side</span></div>
+          <div className="col" style={{ alignItems: 'center', gap: 10 }}><span className="holo"><FrontAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-f" look={set.avatar} /></span><span className="small muted" style={{ fontWeight: 800 }}>Front</span></div>
+          <div className="col" style={{ alignItems: 'center', gap: 10 }}><span className="holo"><SideAvatar m={m} bf={bf} ghost={ghostM} height={300} id="me-s" look={set.avatar} /></span><span className="small muted" style={{ fontWeight: 800 }}>Side</span></div>
         </div>
         {ms.length > 1 && (
           <div className="field">
             <label htmlFor="when">Showing {parseDate(ms[sel].date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</label>
-            <input id="when" type="range" min={0} max={ms.length - 1} value={sel} onChange={(e) => setIdx(parseInt(e.target.value, 10))} style={{ accentColor: '#FFB547' }} />
+            <input id="when" type="range" min={0} max={ms.length - 1} value={sel} onChange={(e) => setIdx(parseInt(e.target.value, 10))} style={{ accentColor: C.cyan }} />
           </div>
         )}
         <div className="between">
           <div className="col" style={{ gap: 0 }}>
             <span className="eyebrow">Body fat {bfr?.source === 'scale' ? '(Renpho, 7-day avg)' : bfr ? '(tape est.)' : ''}</span>
-            <span className="mid" style={{ color: 'var(--gold)' }}>{bfr ? `${bf.toFixed(1)}%` : '—'}</span>
+            <span className="mid" style={{ color: 'var(--cyan)' }}>{bfr ? `${bf.toFixed(1)}%` : '—'}</span>
             {bfr?.source === 'scale' && bfr.tape != null && <span className="tiny muted">Tape estimate {bfr.tape.toFixed(1)}%</span>}
             {bfr?.source === 'tape' && <span className="tiny muted">Step on the Renpho to use its reading</span>}
           </div>
@@ -148,7 +149,7 @@ export function Me() {
               {MEASURE_KEYS.map((k) => {
                 const d = startM && sel > 0 ? showLen(cur[k], unit) - showLen(startM[k], unit) : 0;
                 return (
-                  <div key={k} className="between small" style={{ borderTop: '1px solid #22346e', paddingTop: 4 }}>
+                  <div key={k} className="between small" style={{ borderTop: '1px solid var(--line)', paddingTop: 4 }}>
                     <span className="muted">{LABELS[k].replace(/ \(.*\)/, '')}</span>
                     <span><strong>{showLen(cur[k], unit)}</strong> {unit}{d ? <span className={k === 'waist' ? (d < 0 ? 'up' : 'warn') : 'muted'}> {d > 0 ? '+' : ''}{Math.round(d * 10) / 10}</span> : null}</span>
                   </div>

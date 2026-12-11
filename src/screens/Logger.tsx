@@ -111,10 +111,10 @@ export function Logger({ onClose }: { onClose: () => void }) {
       <div className="overlay">
         <main className="screen" style={{ justifyContent: 'center' }}>
           <div className="card col" style={{ gap: 10 }}>
-            <h2 style={{ color: 'var(--teal)', fontSize: 22 }}>Saved</h2>
+            <h2 style={{ color: 'var(--lime)', fontSize: 22, textShadow: '0 0 18px rgba(157,255,74,.6)' }}>Saved</h2>
             <p style={{ margin: 0 }}>{saved.line}</p>
             {saved.prs.length > 0 && (
-              <div className="col" style={{ gap: 6, background: 'rgba(255,181,71,.12)', borderRadius: 14, padding: '10px 12px' }}>
+              <div className="col" style={{ gap: 6, background: 'rgba(255,194,61,.1)', border: '1px solid rgba(255,194,61,.4)', boxShadow: '0 0 22px rgba(255,194,61,.2)', borderRadius: 14, padding: '10px 12px' }}>
                 <strong style={{ color: 'var(--gold)' }}>{saved.prs.length === 1 ? 'New personal record' : `${saved.prs.length} personal records`}</strong>
                 {saved.prs.map((p) => <span key={p.key}><strong>{p.name}</strong>: {p.text}</span>)}
               </div>
@@ -136,7 +136,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
         <div className="between">
           <button className="icon-btn" aria-label="Back (workout keeps running)" onClick={onClose}>{Icon.back}</button>
           <div className="col" style={{ alignItems: 'center' }}>
-            <span className="display" style={{ fontSize: 22 }}>{parsed.label ?? 'Workout'}</span>
+            <span className="display" style={{ fontSize: 17, textTransform: 'uppercase' }}>{parsed.label ?? 'Workout'}</span>
             <button className="row small muted" style={{ gap: 6, fontWeight: 700, background: 'none', border: 'none', padding: 0 }} onClick={() => setPast(true)} aria-label="Change when this workout happened">
               {isPast
                 ? <>Past workout · {short(todayISO(new Date(active!.startedAt)))} · {active!.pastMinutes} min · <u>change</u></>
@@ -181,7 +181,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
           const a = advice(ex.key);
           const info = liftInfo(ex.key, settings.customLifts);
           return (
-            <div key={`p${i}`} className="card col" style={{ gap: 6, padding: '10px 14px', border: '1px dashed #2c3f7c' }}>
+            <div key={`p${i}`} className="card col" style={{ gap: 6, padding: '10px 14px', borderStyle: 'dashed' }}>
               <div className="between"><strong>{ex.name}</strong><span className="tiny muted">{GROUPS.find((g) => g.id === info.group)?.label}{info.muscle !== info.group ? ` · ${info.muscle}` : ''}</span></div>
               {a ? (
                 <>
@@ -215,7 +215,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
                 <span className="small muted" style={{ fontWeight: 800 }}>{ex.perHand ? 'per hand' : !prev ? 'First time' : ''}</span>
               </div>
               {m?.how === 'fuzzy' && (
-                <span className="tiny muted">Read "{m.raw}" as {ex.name}. <button style={{ background: 'none', border: 'none', color: 'var(--gold)', padding: 0, fontWeight: 800, fontSize: 11 }} onClick={() => setPicking(ex)}>Not right?</button></span>
+                <span className="tiny muted">Read "{m.raw}" as {ex.name}. <button style={{ background: 'none', border: 'none', color: 'var(--cyan)', padding: 0, fontWeight: 700, fontSize: 11 }} onClick={() => setPicking(ex)}>Not right?</button></span>
               )}
               {(m?.how === 'ask' || m?.how === 'new') && (
                 <div className="col" style={{ gap: 6, background: 'var(--warn-bg)', borderRadius: 12, padding: '8px 10px' }}>

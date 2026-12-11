@@ -66,6 +66,7 @@ export function App() {
 
   return (
     <div className="app">
+      <div className="scan" aria-hidden="true" />
       {tab === 'home' && <Home onWeight={() => setWeight(true)} onGo={setTab} onLift={setLift} />}
       {tab === 'progress' && <Progress onWeight={() => setWeight(true)} onLift={setLift} />}
       {tab === 'streak' && <Streak />}

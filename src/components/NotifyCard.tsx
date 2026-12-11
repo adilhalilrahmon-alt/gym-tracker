@@ -44,7 +44,7 @@ export function NotifyCard() {
           {KINDS.map(({ k, label, hint }) => (
             <label key={k} className="between" style={{ gap: 12 }}>
               <span className="col" style={{ gap: 0 }}><span style={{ fontWeight: 700 }}>{label}</span><span className="tiny muted">{hint}</span></span>
-              <input type="checkbox" checked={notify[k] !== false} onChange={(e) => actions.updateSettings({ notify: { ...notify, [k]: e.target.checked } })} style={{ width: 24, height: 24, accentColor: '#FFB547' }} />
+              <input type="checkbox" checked={notify[k] !== false} onChange={(e) => actions.updateSettings({ notify: { ...notify, [k]: e.target.checked } })} style={{ width: 24, height: 24, accentColor: '#22E8FF' }} />
             </label>
           ))}
           <div className="row">

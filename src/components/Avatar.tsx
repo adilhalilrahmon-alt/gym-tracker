@@ -100,7 +100,7 @@ export function FrontAvatar({ m, bf, ghost, height = 300, id = 'f', look = DEFAU
         </linearGradient>
         <clipPath id={`${id}-trunkclip`}><path d={fr.torso} />{fr.legs.map((d, i) => <path key={i} d={d} />)}</clipPath>
       </defs>
-      <ellipse cx={fr.c} cy="368" rx="48" ry="4" fill="#0B1530" />
+      <ellipse cx={fr.c} cy="368" rx="48" ry="4" fill="#22E8FF" opacity=".35" />
 
       {parts(fr.legs, 'leg')}
       {[...fr.muscles.vmo, ...fr.muscles.calfIn, ...fr.muscles.calfOut].map((d, i) => <Muscle key={'lm' + i} d={d} grad={g} line={line} o={fr.legO} />)}
@@ -111,8 +111,8 @@ export function FrontAvatar({ m, bf, ghost, height = 300, id = 'f', look = DEFAU
       {mus(fr.muscles.pec, 'pec')}
       <path d={fr.lines.fine} fill="none" stroke={line} strokeWidth="1.1" strokeLinecap="round" opacity={fr.fineO} />
 
-      <path d={fr.trunks} fill="#2B4285" clipPath={`url(#${id}-trunkclip)`} />
-      <path d={fr.trunks} fill="none" stroke="#1B2A5C" strokeWidth="1.2" clipPath={`url(#${id}-trunkclip)`} />
+      <path d={fr.trunks} fill="#2A1F66" clipPath={`url(#${id}-trunkclip)`} />
+      <path d={fr.trunks} fill="none" stroke="#8B5CFF" strokeWidth="1.2" clipPath={`url(#${id}-trunkclip)`} />
 
       {parts(fr.fore, 'fore')}
       {parts(fr.hand, 'hand')}
@@ -123,7 +123,7 @@ export function FrontAvatar({ m, bf, ghost, height = 300, id = 'f', look = DEFAU
 
       <g transform={`translate(${offset} 0)`}><Face look={look} /></g>
       {gf && (
-        <g fill="none" stroke="#36D6C3" strokeWidth="1.6" strokeDasharray="4 4" opacity="0.8">
+        <g fill="none" stroke="#22E8FF" strokeWidth="1.6" strokeDasharray="4 4" opacity="0.8">
           <path d={gf.torso} />{[...gf.legs, ...gf.upper, ...gf.fore, ...gf.muscles.delt].map((d, i) => <path key={i} d={d} />)}
         </g>
       )}
@@ -143,12 +143,12 @@ export function SideAvatar({ m, bf, ghost, height = 300, id = 's', look = DEFAUL
         <clipPath id={`clip-${id}`}><path d={sd.body} /></clipPath>
         <linearGradient id={`${id}-mus`} x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stopColor={light} /><stop offset="0.5" stopColor={look.skin} /><stop offset="1" stopColor={shade(look.skin, -0.16)} /></linearGradient>
       </defs>
-      <ellipse cx="66" cy="368" rx="34" ry="4" fill="#0B1530" />
+      <ellipse cx="66" cy="368" rx="34" ry="4" fill="#22E8FF" opacity=".35" />
       {look.hairStyle === 'long' && <path d="M44 22 C44 8 54 2 64 2 C74 2 80 8 81 16 L60 18 C56 30 52 40 50 48 C44 46 42 34 44 22 Z" fill={look.hair} />}
       <path d={sd.body} fill={look.skin} />
       <path d={sd.body} fill="none" stroke={dark} strokeWidth="9" opacity="0.32" clipPath={`url(#clip-${id})`} />
       <path d={sd.lines} fill="none" stroke={line} strokeWidth="1.2" strokeLinecap="round" opacity={sd.lineO} />
-      <rect x="0" y={fr.shortsY} width="140" height={fr.shortsH} fill="#2B4285" clipPath={`url(#clip-${id})`} />
+      <rect x="0" y={fr.shortsY} width="140" height={fr.shortsH} fill="#2A1F66" clipPath={`url(#clip-${id})`} />
       <path d={sd.body} fill="none" stroke={line} strokeWidth="1.5" strokeLinejoin="round" />
       <Part d={sd.arm} id={`${id}-arm`} skin={arm} dark={dark} line={line} />
       <path d={sd.biceps} fill={`url(#${id}-mus)`} stroke={line} strokeWidth="1.2" strokeOpacity={sd.lineO} />
@@ -164,7 +164,7 @@ export function SideAvatar({ m, bf, ghost, height = 300, id = 's', look = DEFAUL
       {look.facialHair === 'stubble' && <path d="M60 32 C62 42 70 47 77 46 C81 45 83 41 82 36 C78 40 72 40 68 37 C65 35 62 33 60 32 Z" fill={look.hair} opacity="0.3" />}
       {(look.facialHair === 'moustache' || look.facialHair === 'beard') && <path d="M76 33 C78 32 81 32 82 33.5 C80 34.5 78 34.5 76 33 Z" fill={look.hair} />}
       <path d="M74 36 C76 37 78 37 80 35" stroke={shade(look.skin, -0.45)} strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      {gs && <path d={gs.body} fill="none" stroke="#36D6C3" strokeWidth="1.6" strokeDasharray="4 4" opacity="0.75" />}
+      {gs && <path d={gs.body} fill="none" stroke="#22E8FF" strokeWidth="1.6" strokeDasharray="4 4" opacity="0.75" />}
     </svg>
   );
 }

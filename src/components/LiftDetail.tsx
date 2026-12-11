@@ -1,3 +1,4 @@
+import { C } from '../lib/theme';
 import { useState } from 'react';
 import { actions, todayISO, useStore } from '../lib/store';
 import { STALL_ADVICE, parseDate, dayNumber } from '../lib/stats';
@@ -26,7 +27,7 @@ export function LiftDetail({ liftKey, onClose }: { liftKey: string; onClose: () 
   const group = GROUPS.find((g) => g.id === info.group)?.label ?? 'Other';
   const togglePin = () => actions.updateSettings({ pinned: pinned ? settings.pinned.filter((k) => k !== liftKey) : [liftKey, ...settings.pinned].slice(0, 2) });
   const stat = (label: string, value: string, sub?: string) => (
-    <div className="col" style={{ gap: 0 }}><span className="tiny muted" style={{ fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.05em' }}>{label}</span><strong style={{ fontSize: 17 }}>{value}</strong>{sub && <span className="tiny muted">{sub}</span>}</div>
+    <div className="col" style={{ gap: 0 }}><span className="tiny muted" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.1em', fontFamily: 'var(--font-mono)' }}>{label}</span><strong style={{ fontSize: 16, fontFamily: 'var(--font-display)' }}>{value}</strong>{sub && <span className="tiny muted">{sub}</span>}</div>
   );
 
   return (
@@ -36,7 +37,7 @@ export function LiftDetail({ liftKey, onClose }: { liftKey: string; onClose: () 
           <div className="row" style={{ minWidth: 0 }}>
             <button className="icon-btn" aria-label="Back" onClick={onClose}>{Icon.back}</button>
             <div className="col" style={{ gap: 0, minWidth: 0 }}>
-              <h1 style={{ fontSize: 24 }}>{info.name}</h1>
+              <h1 style={{ fontSize: 18 }}>{info.name}</h1>
               <span className="small muted">{group}{info.muscle !== info.group ? ` · ${info.muscle}` : ''}{info.equip !== 'other' ? ` · ${info.equip}` : ''}</span>
             </div>
           </div>
@@ -44,7 +45,7 @@ export function LiftDetail({ liftKey, onClose }: { liftKey: string; onClose: () 
         </div>
 
         {advice && (
-          <section className="card col" style={{ gap: 4, border: '1px solid rgba(255,181,71,.35)' }}>
+          <section className="card col" style={{ gap: 4, borderColor: 'rgba(255,194,61,.45)', boxShadow: '0 0 24px rgba(255,194,61,.15)' }}>
             <span className="eyebrow" style={{ color: 'var(--gold)' }}>Next time</span>
             <span><span className="muted">Last ({short(advice.lastDate)}):</span> <strong>{setsLabel(advice.last)}</strong></span>
             {advice.next && <span><span className="warn">Try:</span> <strong>{setsLabel(advice.next)}</strong></span>}
@@ -83,7 +84,7 @@ export function LiftDetail({ liftKey, onClose }: { liftKey: string; onClose: () 
                 )}
               </div>
               <LineChart label={`${info.name} by date`} height={150} xLabel={dayLabel} goal={chart === 'score' && metric !== 'set' ? best?.score : undefined}
-                series={[{ values: h.map((p) => ({ x: dayNumber(p.date), y: chart === 'volume' ? p.volume : metric === 'set' ? p.e1rm : p.score })), color: chart === 'volume' ? '#36D6C3' : '#FFB547', dots: true }]} />
+                series={[{ values: h.map((p) => ({ x: dayNumber(p.date), y: chart === 'volume' ? p.volume : metric === 'set' ? p.e1rm : p.score })), color: chart === 'volume' ? C.violet : C.cyan, dots: true }]} />
               <span className="tiny muted">Dots are sessions{all.length > h.length ? ', easy days left out' : ''}.{chart === 'score' && metric !== 'set' ? ' The dashed line is your best.' : ''}{metric === 'set' && chart === 'score' ? ' Accessory lifts are judged on best set and volume, so treat this line as a rough guide.' : ''}</span>
             </>
           ) : <span className="tiny muted">A chart appears after your second session.</span>}

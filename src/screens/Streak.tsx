@@ -1,9 +1,10 @@
+import { C } from '../lib/theme';
 import { useState } from 'react';
 import { actions, todayISO, useStore } from '../lib/store';
 import { addDays, avgPerWeek, durationMin, heatmap, monthGrid, parseDate, perfectWeeks, sessionsByDay, setCount, streakBar, streakWeeks, usualStart, weekCount, weekStart, weeksTrained } from '../lib/stats';
 import { Sheet } from '../components/ui';
 
-const COLORS = ['#22346E', '#1F7A80', '#36D6C3'];
+const COLORS = ['rgba(120,170,255,.12)', '#1A7FA8', C.cyan];
 
 export function Streak() {
   const s = useStore((x) => x);
@@ -34,7 +35,7 @@ export function Streak() {
     <main className="screen">
       <h1>Streak</h1>
       <div className="grid3">
-        <div className="card tight col"><span className="mid" style={{ color: 'var(--gold)' }}>{streak} wk{streak === 1 ? '' : 's'}</span><span className="small muted" style={{ fontWeight: 700 }}>Streak</span><span className="tiny muted">{perfect} perfect</span></div>
+        <div className="card tight col"><span className="mid" style={{ color: 'var(--gold)', textShadow: '0 0 16px rgba(255,194,61,.5)' }}>{streak} wk{streak === 1 ? '' : 's'}</span><span className="small muted" style={{ fontWeight: 700 }}>Streak</span><span className="tiny muted">{perfect} perfect</span></div>
         <div className="card tight col"><span className="mid">{trained} wk{trained === 1 ? '' : 's'}</span><span className="small muted" style={{ fontWeight: 700 }}>Trained in a row</span></div>
         <div className="card tight col"><span className="mid">{avg != null ? avg.toFixed(1) : '—'}</span><span className="small muted" style={{ fontWeight: 700 }}>Sessions / week</span>{usual && <span className="tiny muted">usually {usual}</span>}</div>
       </div>
@@ -54,7 +55,7 @@ export function Streak() {
       <section className="card col" style={{ gap: 10 }}>
         <div className="between"><strong>Last 6 months</strong><span className="small muted">Each square is a day</span></div>
         <div className="heat" role="img" aria-label="Heat map of workouts over the last 26 weeks">
-          {cells.map((c) => <span key={c.date} title={c.date} style={{ background: c.level < 0 ? 'transparent' : COLORS[c.level] }} />)}
+          {cells.map((c) => <span key={c.date} title={c.date} className={c.level === 2 ? 'lit' : undefined} style={{ background: c.level < 0 ? 'transparent' : COLORS[c.level] }} />)}
         </div>
         <div className="row small muted" style={{ gap: 6 }}>
           <span>Rest</span>
@@ -65,12 +66,12 @@ export function Streak() {
 
       <section className="card col" style={{ gap: 10 }}>
         <div className="between">
-          <button className="icon-btn" style={{ background: 'var(--card-2)' }} aria-label="Previous month" onClick={() => shift(-1)}>‹</button>
+          <button className="icon-btn" aria-label="Previous month" onClick={() => shift(-1)}>‹</button>
           <div className="col" style={{ alignItems: 'center', gap: 0 }}>
             <strong>{new Date(ym.y, ym.m, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })}</strong>
             {isCurrent && <span className="small warn">{thisWeek} of {target} this week</span>}
           </div>
-          <button className="icon-btn" style={{ background: 'var(--card-2)' }} aria-label="Next month" disabled={isCurrent} onClick={() => shift(1)}>›</button>
+          <button className="icon-btn" aria-label="Next month" disabled={isCurrent} onClick={() => shift(1)}>›</button>
         </div>
         <div className="cal small muted" style={{ fontWeight: 800 }}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
         <div className="cal">
@@ -80,7 +81,7 @@ export function Streak() {
               : <span key={i} className={`d ${d.future ? 'future' : ''} ${d.today ? 'today' : ''}`}>{d.day}</span>
             : <span key={i} />)}
         </div>
-        <span className="tiny muted">Tap a teal day to see what you did.</span>
+        <span className="tiny muted">Tap a lit-up day to see what you did.</span>
       </section>
 
       {day && (

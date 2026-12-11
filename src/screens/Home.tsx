@@ -1,3 +1,4 @@
+import { C } from '../lib/theme';
 import { useStore, todayISO } from '../lib/store';
 import { bodyFatOn, durationMin, parseDate, setCount, sevenDayAvg, weekCount, weekStart, addDays, dayNumber, workoutDay } from '../lib/stats';
 import { goalPace, homeNote, liftInsight, weekPace, workoutPRs } from '../lib/insights';
@@ -57,7 +58,7 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
       </div>
 
       <div className="card row" style={{ alignItems: 'center', gap: 12 }}>
-        <button onClick={() => onGo('me')} aria-label="Open your avatar" style={{ background: 'none', border: 'none', padding: 0 }}>
+        <button className="holo" onClick={() => onGo('me')} aria-label="Open your avatar" style={{ background: 'none', border: 'none', padding: 0 }}>
           <FrontAvatar m={m} bf={bf} height={150} id="home" look={s.settings.avatar} />
         </button>
         <div className="col" style={{ flex: 1, gap: 6, minWidth: 0 }}>
@@ -68,7 +69,7 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
           {!reached && pace?.date && <span className="small">On pace for <strong>{fmtDay(pace.date, pace.date.slice(0, 4) !== today.slice(0, 4))}</strong> <span className="muted">at {showW(Math.abs(pace.rate), u).toFixed(1)} {u}/week</span></span>}
           {!reached && pace?.away && <span className="small warn">Trending away from your goal this month.</span>}
           {pace?.tooFast && <span className="tiny warn">Losing faster than 1% a week. Slower keeps more strength.</span>}
-          {avg.length > 1 && <LineChart label="Weight, 7-day average, last 30 days" height={64} goalEdge yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)} series={[{ values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: '#36D6C3' }]} />}
+          {avg.length > 1 && <LineChart label="Weight, 7-day average, last 30 days" height={64} goalEdge yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)} series={[{ values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: C.cyan }]} />}
           {!weighedToday && <button className="btn subtle" style={{ height: 40 }} onClick={onWeight}>Log today's weight</button>}
           {!meas && <span className="tiny muted">Sample body shape. Add your measurements in Me.</span>}
         </div>
@@ -106,7 +107,7 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
               : <><strong>{wp.left} more session{wp.left > 1 ? 's' : ''}</strong> to hit {s.settings.weeklyTarget}, with {wp.daysLeft} day{wp.daysLeft === 1 ? '' : 's'} left{wp.status === 'behind' ? `. ${s.settings.weeklyTarget - 1} still keeps your streak.` : '.'}</>}
           </span>
           {lastW && (
-            <button className="between" style={{ background: 'none', border: 'none', borderTop: '1px solid #22346e', padding: '8px 0 0', color: 'inherit', textAlign: 'left' }} onClick={() => onGo('progress')} aria-label="Open your last workout in Progress">
+            <button className="between" style={{ background: 'none', border: 'none', borderTop: '1px solid var(--line)', padding: '8px 0 0', color: 'inherit', textAlign: 'left' }} onClick={() => onGo('progress')} aria-label="Open your last workout in Progress">
               <span className="col" style={{ gap: 0 }}>
                 <span className="small muted">Last workout · {daysAgo === 0 ? 'today' : daysAgo === 1 ? 'yesterday' : `${daysAgo} days ago`}</span>
                 <strong>{lastW.label ?? 'Workout'} <span className="muted small" style={{ fontWeight: 600 }}>· {durationMin(lastW)} min · {setCount(lastW)} sets{lastW.hr ? ` · HR ${lastW.hr.avg}` : ''}</span></strong>
