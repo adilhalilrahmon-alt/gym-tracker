@@ -1,4 +1,3 @@
-import { C } from '../lib/theme';
 import { useStore, todayISO } from '../lib/store';
 import { bodyFatOn, durationMin, parseDate, setCount, sevenDayAvg, weekCount, weekStart, addDays, dayNumber, workoutDay } from '../lib/stats';
 import { goalPace, homeNote, liftInsight, weekPace, workoutPRs } from '../lib/insights';
@@ -57,8 +56,8 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
         {unsynced && <button className="pill" style={{ background: 'var(--gold)', border: 'none' }} onClick={() => onGo('me')} aria-label="Backup problem. Open settings">Not backed up</button>}
       </div>
 
-      <div className="card row" style={{ alignItems: 'center', gap: 12 }}>
-        <button className="holo" onClick={() => onGo('me')} aria-label="Open your avatar" style={{ background: 'none', border: 'none', padding: 0 }}>
+      <div className="card hero row" style={{ alignItems: 'center', gap: 12 }}>
+        <button onClick={() => onGo('me')} aria-label="Open your avatar" style={{ background: 'none', border: 'none', padding: 0 }}>
           <FrontAvatar m={m} bf={bf} height={150} id="home" look={s.settings.avatar} />
         </button>
         <div className="col" style={{ flex: 1, gap: 6, minWidth: 0 }}>
@@ -69,7 +68,7 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
           {!reached && pace?.date && <span className="small">On pace for <strong>{fmtDay(pace.date, pace.date.slice(0, 4) !== today.slice(0, 4))}</strong> <span className="muted">at {showW(Math.abs(pace.rate), u).toFixed(1)} {u}/week</span></span>}
           {!reached && pace?.away && <span className="small warn">Trending away from your goal this month.</span>}
           {pace?.tooFast && <span className="tiny warn">Losing faster than 1% a week. Slower keeps more strength.</span>}
-          {avg.length > 1 && <LineChart label="Weight, 7-day average, last 30 days" height={64} goalEdge yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)} series={[{ values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: C.cyan }]} />}
+          {avg.length > 1 && <LineChart label="Weight, 7-day average, last 30 days" height={64} goalEdge yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)} series={[{ values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: '#36D6C3' }]} />}
           {!weighedToday && <button className="btn subtle" style={{ height: 40 }} onClick={onWeight}>Log today's weight</button>}
           {!meas && <span className="tiny muted">Sample body shape. Add your measurements in Me.</span>}
         </div>
@@ -83,11 +82,11 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
             {wp.status === 'done' ? 'Target hit' : wp.status === 'behind' ? `${wp.left - wp.daysLeft} behind` : wp.status === 'tight' ? 'Every day left' : 'On track'}
           </span>
         </button>
-        {s.settings.pinned.slice(0, 2).map((k) => {
+        {s.settings.pinned.slice(0, 2).map((k, idx) => {
           const l = liftInsight(s.workouts, k, s.weighIns, s.settings.customLifts, today);
           const n = l.sessions.length;
           return (
-            <button key={k} className="card tight col" style={{ gap: 2 }} onClick={() => (n ? onLift(k) : onGo('progress'))} aria-label={`${l.info.name} details`}>
+            <button key={k} className={`card tight tile col${idx === 1 ? ' plum' : ''}`} style={{ gap: 2 }} onClick={() => (n ? onLift(k) : onGo('progress'))} aria-label={`${l.info.name} details`}>
               <span className="eyebrow" style={{ fontSize: 11 }}>{l.info.name}</span>
               <span className="mid">{l.headline}</span>
               <span className="tiny muted">{l.metric === 'e1rm' ? (n ? 'latest est. 1RM, lb' : 'est. 1RM, lb') : l.unit}</span>
@@ -129,7 +128,7 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
         </div>
       )}
 
-      <div className="card row" style={{ alignItems: 'flex-start' }}>
+      <div className="card insight row" style={{ alignItems: 'flex-start' }}>
         <span style={{ flexShrink: 0 }}>{Icon.star}</span>
         <div className="col">
           <span className="eyebrow" style={{ color: 'var(--gold)' }}>Coach</span>

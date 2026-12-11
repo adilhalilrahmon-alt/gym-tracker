@@ -1,4 +1,3 @@
-import { C } from '../lib/theme';
 import { useMemo, useState } from 'react';
 import { actions, todayISO, useStore } from '../lib/store';
 import { addDays, durationMin, parseDate, setCount, sevenDayAvg, dayNumber } from '../lib/stats';
@@ -63,7 +62,7 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
         {weekly ? <p style={{ margin: 0, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{weekly.text}</p> : <span className="small muted">Your coach writes this every Sunday at 6 pm. Tap Write now for one today.</span>}
         {weeklies.length > 1 && (
           <details>
-            <summary className="small" style={{ fontWeight: 800, color: 'var(--cyan)' }}>Past reviews ({weeklies.length - 1})</summary>
+            <summary className="small" style={{ fontWeight: 800, color: 'var(--gold)' }}>Past reviews ({weeklies.length - 1})</summary>
             <div className="col" style={{ gap: 10, paddingTop: 8 }}>
               {weeklies.slice(1, 9).map((w) => (
                 <div key={w.id} className="col" style={{ gap: 2 }}>
@@ -112,8 +111,8 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
           goalLabel={`goal ${showW(s.settings.goalWeight, u)}`}
           yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)}
           series={[
-            { values: recentW.map((w) => ({ x: dayNum(w.date), y: showW(w.weight, u) })), color: C.violet, dots: true, width: 0 },
-            { values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: C.cyan },
+            { values: recentW.map((w) => ({ x: dayNum(w.date), y: showW(w.weight, u) })), color: '#A9B3D6', dots: true, width: 0 },
+            { values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: '#36D6C3' },
           ]}
         />
       </section>
@@ -121,9 +120,9 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
       {svw.weight.length > 1 && svw.strength.length > 1 && (
         <section className="card col" style={{ gap: 8 }}>
           <h2>Strength vs body weight</h2>
-          <span className="small muted">Change since 90 days ago. <strong style={{ color: C.gold }}>Gold</strong> is your main lifts (average est. 1RM), <strong style={{ color: C.cyan }}>cyan</strong> is body weight. Gold holding while cyan falls means you're keeping strength as you cut.</span>
+          <span className="small muted">Change since 90 days ago. <strong style={{ color: '#FFB547' }}>Gold</strong> is your main lifts (average est. 1RM), <strong style={{ color: '#36D6C3' }}>teal</strong> is body weight. Gold holding while teal falls means you're keeping strength as you cut.</span>
           <LineChart label="Percent change in strength and body weight" xLabel={dayLabel} zero yFmt={(v) => `${v > 0 ? '+' : ''}${v.toFixed(0)}%`}
-            series={[{ values: svw.weight, color: C.cyan }, { values: svw.strength, color: C.gold, dots: true }]} />
+            series={[{ values: svw.weight, color: '#36D6C3' }, { values: svw.strength, color: '#FFB547', dots: true }]} />
         </section>
       )}
 
@@ -132,7 +131,7 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
       {groups.map((g) => (
         <section key={g.group} className="card col" style={{ gap: 2 }}>
           <div className="between" style={{ paddingBottom: 4 }}>
-            <strong style={{ fontFamily: 'var(--font-display)', fontSize: 14, letterSpacing: '.08em', textTransform: 'uppercase' }}>{g.label}</strong>
+            <strong style={{ fontWeight: 700, fontSize: 17, letterSpacing: '-.01em' }}>{g.label}</strong>
             <span className="small muted"><strong style={{ color: 'var(--text)' }}>{g.sets}</strong> set{g.sets === 1 ? '' : 's'} this week{g.usual >= 0.5 ? ` · usually ${Math.round(g.usual)}` : ''}</span>
           </div>
           {g.group === 'other' && <span className="tiny muted" style={{ paddingBottom: 4 }}>Lifts I couldn't place. Open one to set its muscle group or merge it into another lift.</span>}
@@ -184,7 +183,7 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
                   <div className="col" style={{ gap: 4 }}>
                     <span className="small" style={{ fontWeight: 800 }}>Heart rate <span className="muted">avg {w.hr.avg} · max {w.hr.max} bpm</span></span>
                     <HrZones series={w.hr.series} maxHr={maxHr} guessed={s.settings.maxHr == null} />
-                    <LineChart label={`Heart rate during ${w.label ?? 'workout'}`} height={90} series={[{ values: w.hr.series.map((y, x) => (y == null ? null : { x, y })).filter((p): p is { x: number; y: number } => p !== null), color: C.magenta }]} />
+                    <LineChart label={`Heart rate during ${w.label ?? 'workout'}`} height={90} series={[{ values: w.hr.series.map((y, x) => (y == null ? null : { x, y })).filter((p): p is { x: number; y: number } => p !== null), color: '#FF6B5E' }]} />
                   </div>
                 )}
                 {w.exercises.map((ex, i) => (
