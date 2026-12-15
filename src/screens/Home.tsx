@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useStore, todayISO } from '../lib/store';
-import { bodyFatOn, durationMin, parseDate, setCount, sevenDayAvg, weekCount, weekStart, addDays, dayNumber, workoutDay } from '../lib/stats';
+import { durationMin, parseDate, setCount, sevenDayAvg, weekCount, weekStart, addDays, dayNumber, workoutDay } from '../lib/stats';
 import { goalPace, homeNote, liftInsight, weekPace, workoutPRs } from '../lib/insights';
 import { showW } from '../lib/units';
 import { AvatarFocus, FrontAvatar } from '../components/Avatar';
 import { SAMPLE } from '../lib/avatar';
+import { useBodyModel } from '../lib/useBody';
 import { Icon, LineChart, Ring } from '../components/ui';
 import { useSyncStatus } from '../lib/sync';
 
@@ -27,9 +28,12 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
   const avg = sevenDayAvg(s.weighIns).filter((p) => p.date >= addDays(today, -30));
   const pace = goalPace(s.weighIns, goal, today);
   const meas = s.measurements[s.measurements.length - 1];
-  const m = meas ?? SAMPLE;
-  const bfr = bodyFatOn(s.weighIns, meas ?? null, s.settings.heightCm, today);
-  const bf = bfr?.value ?? 18;
+  // Today's shape: the last tape day carried forward with this morning's weight.
+  const body = useBodyModel();
+  const todayBody = body.at(body.end);
+  const m = todayBody.m ?? SAMPLE;
+  const bf = todayBody.bf ?? 18;
+  const bfr = todayBody.bf != null ? { value: todayBody.bf } : null;
   const [scan, setScan] = useState(false);
   const thisWeek = weekCount(s.workouts, weekStart(new Date()));
   const lastW = s.workouts[s.workouts.length - 1];
@@ -63,7 +67,7 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
         <button className="holo-tap" onClick={() => setScan(true)} aria-label="Open your body scan">
           <FrontAvatar m={m} bf={bf} height={150} id="home" look={s.settings.avatar} />
         </button>
-        {scan && <AvatarFocus m={m} bf={bf} bfText={bfr ? `${bf.toFixed(1)}%` : '—'} look={s.settings.avatar} unit={s.settings.bodyUnit ?? 'in'} start={s.measurements.length > 1 ? s.measurements[0] : null} sample={!meas} onClose={() => setScan(false)} onMore={() => { setScan(false); onGo('me'); }} moreLabel={meas ? 'Open your measurements' : 'Add your measurements'} />}
+        {scan && <AvatarFocus m={m} bf={bf} bfText={bfr ? `${bf.toFixed(1)}%` : '—'} look={s.settings.avatar} unit={s.settings.bodyUnit ?? 'in'} start={meas && body.start < body.end ? body.at(body.start).m : null} sample={!meas} onClose={() => setScan(false)} onMore={() => { setScan(false); onGo('me'); }} moreLabel={meas ? 'Open your measurements' : 'Add your measurements'} />}
         <div className="col" style={{ flex: 1, gap: 6, minWidth: 0 }}>
           <span className="eyebrow">{weighedToday ? 'This morning' : latest ? `Last: ${fmtDay(latest.date)}` : 'Weight'}</span>
           <span className="big">{latest ? showW(latest.weight, u) : '—'} <span className="small muted">{u}</span></span>

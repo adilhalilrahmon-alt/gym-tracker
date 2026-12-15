@@ -27,6 +27,17 @@ function smooth(pts: Pt[], closed: boolean) {
 }
 /** Width of the front drawing's viewBox. The figure is centred at FC. */
 export const FRONT_W = 230;
+/**
+ * Width-to-depth ratio of the waist cross-section. Lean men are wider than deep; abdominal fat
+ * adds depth first (the sagittal diameter grows), so the same tape number reads narrower from
+ * the front and deeper from the side as body fat rises.
+ */
+export function waistRatio(bf: number) { return 1.45 - clamp((bf - 10) / 20, 0, 1) * 0.3; }
+/** Height fractions of each tape site's band on the figure, for the change map. */
+export const BANDS: Record<MeasureKey, [number, number]> = {
+  neck: [.095, .158], shoulders: [.16, .215], chest: [.2, .315], biceps: [0, 0], waist: [.33, .445], hips: [.445, .545], thigh: [.545, .68], calf: [.72, .87]
+};
+export function bandY(fr: number) { return Y(fr); }
 const FC = FRONT_W / 2;
 
 /**
@@ -36,7 +47,7 @@ const FC = FRONT_W / 2;
  */
 export function front(m: M, bf: number) {
   var c = FC;
-  var nW = cw(m.neck), shW = ew(m.shoulders, 1.6), chW = ew(m.chest, 1.35), waW = ew(m.waist, 1.3), hiW = ew(m.hips, 1.2);
+  var nW = cw(m.neck), shW = ew(m.shoulders, 1.6), chW = ew(m.chest, 1.35), waW = ew(m.waist, waistRatio(bf)), hiW = ew(m.hips, 1.2);
   var thW = cw(m.thigh), caW = cw(m.calf), knW = cw(14.5 + (m.thigh - 23) * 0.2), ankW = cw(9);
   var bW = cw(m.biceps) * 1.02, eW = cw(m.biceps * 0.74), fW = cw(m.biceps * 0.86), wW = cw(6.8);
   // How sharply muscles show: fully at ~13% body fat and below, gone by ~22%.
@@ -140,7 +151,7 @@ export function front(m: M, bf: number) {
 }
 export function side(m: M, bf: number) {
   var c = 62;
-  var nD = cw(m.neck), chD = ed(m.chest, 1.35), waD = ed(m.waist, 1.3), hiD = ed(m.hips, 1.35);
+  var nD = cw(m.neck), chD = ed(m.chest, 1.35), waD = ed(m.waist, waistRatio(bf)), hiD = ed(m.hips, 1.35);
   var thD = cw(m.thigh), caD = cw(m.calf), knD = cw(14.5 + (m.thigh - 23) * 0.2), ankD = cw(9);
   var fwd = 0.55 + clamp((bf - 12) / 40, 0, 0.15);
   var P: Pt[] = [

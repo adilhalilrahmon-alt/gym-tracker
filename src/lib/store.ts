@@ -48,6 +48,13 @@ export interface AvatarFeatures {
   glasses: boolean;
 }
 
+/** One body-fat result from a better method (DEXA, Bod Pod). Every estimate is calibrated to it. */
+export interface BodyRef {
+  date: string;
+  bodyFat: number;
+  method: 'dexa' | 'bodpod' | 'other';
+}
+
 export type NotifyKind = 'weighIn' | 'coach' | 'weekly' | 'measure';
 
 export interface Settings {
@@ -72,6 +79,7 @@ export interface Settings {
   tz?: string;
   notify?: Partial<Record<NotifyKind, boolean>>;
   avatar?: AvatarFeatures;
+  bodyRef?: BodyRef;
 }
 
 export interface Insight {

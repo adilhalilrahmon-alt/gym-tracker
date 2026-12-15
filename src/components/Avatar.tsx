@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { FRONT_W, front, side, setHeightCm } from '../lib/avatar';
+import { BANDS, FRONT_W, bandY, front, side, setHeightCm } from '../lib/avatar';
 import { MEASURE_KEYS, type AvatarFeatures, type MeasureKey } from '../lib/store';
 import { showLen, type BodyUnit } from '../lib/units';
 
@@ -12,6 +12,31 @@ type M = Record<MeasureKey, number>;
 const EDGE = '#FFD9B0';
 const SOFT = '#FFE6CC';
 const GOLD = '#FFB547';
+export const SMALLER = '#36D6C3';
+export const BIGGER = '#FF7A5C';
+
+/** Change in cm per tape site; drives the change map. */
+export type Heat = Partial<Record<MeasureKey, number>>;
+
+/** Colour and strength for a change: teal for smaller, coral for bigger, full at 3 cm. */
+export function heatPaint(d: number | undefined) {
+  if (d == null || Math.abs(d) < 0.25) return null;
+  const a = Math.min(1, Math.abs(d) / 3);
+  return { fill: d < 0 ? SMALLER : BIGGER, opacity: 0.2 + 0.55 * a };
+}
+
+function Bands({ heat, keys, id, w }: { heat: Heat; keys: MeasureKey[]; id: string; w: number }) {
+  return (
+    <g filter={`url(#${id}-soft)`}>
+      {keys.map((k) => {
+        const p = heatPaint(heat[k]);
+        if (!p) return null;
+        const [a, b] = BANDS[k];
+        return <rect key={k} x="-20" y={bandY(a)} width={w + 40} height={bandY(b) - bandY(a)} fill={p.fill} fillOpacity={p.opacity} />;
+      })}
+    </g>
+  );
+}
 
 const DEFAULT_LOOK: AvatarFeatures = { skin: '#E7A97A', hair: '#2A1B14', eyebrows: '#2A1B14', hairStyle: 'short', facialHair: 'none', glasses: false };
 
@@ -42,6 +67,9 @@ function Defs({ id, h }: { id: string; h: number }) {
       <pattern id={`${id}-scan`} width="6" height="3.2" patternUnits="userSpaceOnUse">
         <rect width="6" height=".8" fill="#FFF1E2" fillOpacity=".16" />
       </pattern>
+      <filter id={`${id}-soft`} x="-10%" y="-10%" width="120%" height="120%">
+        <feGaussianBlur stdDeviation="3.2" />
+      </filter>
       <filter id={`${id}-glow`} x="-30%" y="-10%" width="160%" height="120%">
         <feGaussianBlur stdDeviation={h > 200 ? 7 : 5} />
       </filter>
@@ -84,9 +112,9 @@ function HoloHead({ look, cx }: { look: AvatarFeatures; cx: number }) {
 }
 
 /** The front hologram in its 230 x 372 box. Used on its own and inside the focused scan. */
-function FrontBody({ m, bf, ghost, id, look, h, dots, active }: { m: M; bf: number; ghost?: M | null; id: string; look: AvatarFeatures; h: number; dots?: boolean; active?: MeasureKey | null }) {
+function FrontBody({ m, bf, ghost, ghostBf, id, look, h, dots, active, heat }: { m: M; bf: number; ghost?: M | null; ghostBf?: number; id: string; look: AvatarFeatures; h: number; dots?: boolean; active?: MeasureKey | null; heat?: Heat | null }) {
   const fr = front(m, bf);
-  const gf = ghost ? front(ghost, bf) : null;
+  const gf = ghost ? front(ghost, ghostBf ?? bf) : null;
   const c = fr.c;
   const head = `M${c} 3 C${c + 9} 3 ${c + 15} 11 ${c + 15} 25 C${c + 15} 39 ${c + 8} 47 ${c} 47 C${c - 8} 47 ${c - 15} 39 ${c - 15} 25 C${c - 15} 11 ${c - 9} 3 ${c} 3 Z`;
   const shape = [fr.torso, ...fr.legs, ...fr.upper, ...fr.fore, ...fr.hand, head];
@@ -100,6 +128,16 @@ function FrontBody({ m, bf, ghost, id, look, h, dots, active }: { m: M; bf: numb
         <rect x="0" y="0" width={FRONT_W} height="372" fill={`url(#${id}-core)`} />
         <rect x="0" y="0" width={FRONT_W} height="372" fill={`url(#${id}-scan)`} />
       </g>
+      {heat && (
+        <g>
+          <clipPath id={`${id}-tclip`}><path d={fr.torso} /></clipPath>
+          <clipPath id={`${id}-lclip`}>{fr.legs.map((d, i) => <path key={i} d={d} />)}</clipPath>
+          <g clipPath={`url(#${id}-tclip)`}><Bands heat={heat} keys={['neck', 'chest', 'waist', 'hips']} id={id} w={FRONT_W} /></g>
+          <g clipPath={`url(#${id}-lclip)`}><Bands heat={heat} keys={['thigh', 'calf']} id={id} w={FRONT_W} /></g>
+          {(() => { const p = heatPaint(heat.biceps); return p && fr.upper.map((d, i) => <path key={'hb' + i} d={d} fill={p.fill} fillOpacity={p.opacity} />); })()}
+          {(() => { const p = heatPaint(heat.shoulders); return p && fr.muscles.delt.map((d, i) => <path key={'hs' + i} d={d} fill={p.fill} fillOpacity={p.opacity} />); })()}
+        </g>
+      )}
       <g fill="none" stroke={SOFT} strokeWidth=".8" strokeLinejoin="round" strokeLinecap="round">
         {[...fr.muscles.pec, ...fr.muscles.delt, ...fr.muscles.biceps].map((d, i) => <path key={'m' + i} d={d} strokeOpacity={fr.majorO * 0.45} />)}
         {fr.abs.map((d, i) => <path key={'a' + i} d={d} strokeOpacity={fr.absO * 0.45} />)}
@@ -121,7 +159,7 @@ function FrontBody({ m, bf, ghost, id, look, h, dots, active }: { m: M; bf: numb
         return <g key={k}><circle cx={x} cy={y} r="4.4" fill="none" stroke={SOFT} strokeOpacity=".55" strokeWidth=".8" /><circle cx={x} cy={y} r="1.9" fill={SOFT} /></g>;
       })}
       {gf && (
-        <g fill="none" stroke="#36D6C3" strokeWidth="1.4" strokeDasharray="4 4" opacity=".85">
+        <g fill="none" stroke="#FFFFFF" strokeWidth="1.2" strokeDasharray="3 3" opacity=".75">
           <path d={gf.torso} />{[...gf.legs, ...gf.upper, ...gf.fore].map((d, i) => <path key={i} d={d} />)}
         </g>
       )}
@@ -129,9 +167,9 @@ function FrontBody({ m, bf, ghost, id, look, h, dots, active }: { m: M; bf: numb
   );
 }
 
-function SideBody({ m, bf, ghost, id, look }: { m: M; bf: number; ghost?: M | null; id: string; look: AvatarFeatures }) {
+function SideBody({ m, bf, ghost, ghostBf, id, look, heat }: { m: M; bf: number; ghost?: M | null; ghostBf?: number; id: string; look: AvatarFeatures; heat?: Heat | null }) {
   const sd = side(m, bf);
-  const gs = ghost ? side(ghost, bf) : null;
+  const gs = ghost ? side(ghost, ghostBf ?? bf) : null;
   const head = 'M63 3 C75 3 82 11 82 22 L86 30 L81 31 C80 40 73 47 63 47 C52 47 44 38 44 25 C44 12 52 3 63 3 Z';
   const shape = [sd.body, sd.arm, head];
   return (
@@ -144,6 +182,13 @@ function SideBody({ m, bf, ghost, id, look }: { m: M; bf: number; ghost?: M | nu
         <rect x="0" y="0" width="140" height="372" fill={`url(#${id}-core)`} />
         <rect x="0" y="0" width="140" height="372" fill={`url(#${id}-scan)`} />
       </g>
+      {heat && (
+        <g>
+          <clipPath id={`${id}-bclip`}><path d={sd.body} /></clipPath>
+          <g clipPath={`url(#${id}-bclip)`}><Bands heat={heat} keys={['neck', 'chest', 'waist', 'hips', 'thigh', 'calf']} id={id} w={140} /></g>
+          {(() => { const p = heatPaint(heat.biceps); return p && <path d={sd.arm} fill={p.fill} fillOpacity={p.opacity * 0.8} />; })()}
+        </g>
+      )}
       <g fill="none" stroke={SOFT} strokeWidth=".8" strokeOpacity={sd.lineO * 0.45} strokeLinecap="round">
         <path d={sd.lines} /><path d={sd.biceps} /><path d={sd.delt} />
       </g>
@@ -152,25 +197,25 @@ function SideBody({ m, bf, ghost, id, look }: { m: M; bf: number; ghost?: M | nu
       </g>
       {look.hairStyle !== 'bald' && <path d={look.hairStyle === 'buzz' ? 'M46 20 C46 8 55 4 64 4 C73 4 79 9 80 15 C72 12 62 13 56 18 C52 21 49 24 47 27 C46 25 46 22 46 20 Z' : 'M44 24 C44 8 54 2 64 2 C74 2 80 8 81 16 C72 12 62 14 56 20 C52 24 50 30 48 34 C45 31 44 28 44 24 Z'} fill={SOFT} fillOpacity=".28" stroke={EDGE} strokeOpacity=".55" strokeWidth=".8" />}
       <path d="M72 25 L77 25" stroke={SOFT} strokeOpacity=".7" strokeWidth="1.2" strokeLinecap="round" />
-      {gs && <path d={gs.body} fill="none" stroke="#36D6C3" strokeWidth="1.4" strokeDasharray="4 4" opacity=".8" />}
+      {gs && <path d={gs.body} fill="none" stroke="#FFFFFF" strokeWidth="1.2" strokeDasharray="3 3" opacity=".7" />}
     </g>
   );
 }
 
-export function FrontAvatar({ m, bf, ghost, height = 300, id = 'f', look = DEFAULT_LOOK, dots = true }: { m: M; bf: number; ghost?: M | null; height?: number; id?: string; look?: AvatarFeatures; dots?: boolean }) {
+export function FrontAvatar({ m, bf, ghost, ghostBf, heat, height = 300, id = 'f', look = DEFAULT_LOOK, dots = true }: { m: M; bf: number; ghost?: M | null; ghostBf?: number; heat?: Heat | null; height?: number; id?: string; look?: AvatarFeatures; dots?: boolean }) {
   return (
     <svg role="img" aria-label="Hologram of your body, drawn to scale from your measurements" height={height} width={(height * FRONT_W) / 372} viewBox={`0 0 ${FRONT_W} 372`} style={{ overflow: 'visible' }}>
       <Defs id={id} h={height} />
-      <FrontBody m={m} bf={bf} ghost={ghost} id={id} look={look} h={height} dots={dots} />
+      <FrontBody m={m} bf={bf} ghost={ghost} ghostBf={ghostBf} heat={heat} id={id} look={look} h={height} dots={dots && !heat} />
     </svg>
   );
 }
 
-export function SideAvatar({ m, bf, ghost, height = 300, id = 's', look = DEFAULT_LOOK }: { m: M; bf: number; ghost?: M | null; height?: number; id?: string; look?: AvatarFeatures }) {
+export function SideAvatar({ m, bf, ghost, ghostBf, heat, height = 300, id = 's', look = DEFAULT_LOOK }: { m: M; bf: number; ghost?: M | null; ghostBf?: number; heat?: Heat | null; height?: number; id?: string; look?: AvatarFeatures }) {
   return (
     <svg role="img" aria-label="Side hologram of your body, drawn to scale from your measurements" height={height} width={(height * 140) / 372} viewBox="0 0 140 372" style={{ overflow: 'visible' }}>
       <Defs id={id} h={height} />
-      <SideBody m={m} bf={bf} ghost={ghost} id={id} look={look} />
+      <SideBody m={m} bf={bf} ghost={ghost} ghostBf={ghostBf} heat={heat} id={id} look={look} />
     </svg>
   );
 }
@@ -190,7 +235,7 @@ function spread(ys: number[], gap: number, lo: number, hi: number) {
 const PAD = 86; // room each side of the figure for labels
 
 /** The focused scan: a large hologram with each measurement joined to its spot on the body. */
-function FocusFront({ m, bf, ghost, look, unit, start, sample, active, onPick }: { m: M; bf: number; ghost?: M | null; look: AvatarFeatures; unit: BodyUnit; start?: M | null; sample: boolean; active: MeasureKey | null; onPick: (k: MeasureKey) => void }) {
+function FocusFront({ m, bf, ghost, heat, look, unit, start, sample, active, onPick }: { m: M; bf: number; ghost?: M | null; heat?: Heat | null; look: AvatarFeatures; unit: BodyUnit; start?: M | null; sample: boolean; active: MeasureKey | null; onPick: (k: MeasureKey) => void }) {
   const fr = front(m, bf);
   const c = fr.c;
   const sides: { k: MeasureKey; p: [number, number] }[][] = [[], []];
@@ -199,7 +244,7 @@ function FocusFront({ m, bf, ghost, look, unit, start, sample, active, onPick }:
   return (
     <svg className="holo-svg" role="img" aria-label="Your body scan with each measurement" viewBox={`${-PAD} -6 ${FRONT_W + PAD * 2} 384`} preserveAspectRatio="xMidYMid meet">
       <Defs id="fx" h={400} />
-      <FrontBody m={m} bf={bf} ghost={ghost} id="fx" look={look} h={400} active={active} />
+      <FrontBody m={m} bf={bf} ghost={ghost} heat={heat} id="fx" look={look} h={400} active={active} />
       {sides.map((list, si) => {
         list.sort((a, b) => a.p[1] - b.p[1]);
         const ys = spread(list.map((x) => x.p[1]), 50, 30, 330);
@@ -236,12 +281,12 @@ function FocusFront({ m, bf, ghost, look, unit, start, sample, active, onPick }:
 
 export type AvatarFocusProps = {
   m: M; bf: number; bfText: string; look?: AvatarFeatures; unit: BodyUnit;
-  start?: M | null; ghost?: M | null; sample: boolean; view?: 'front' | 'side';
+  start?: M | null; ghost?: M | null; heat?: Heat | null; sample: boolean; view?: 'front' | 'side'; caption?: string;
   onClose: () => void; onMore?: () => void; moreLabel?: string;
 };
 
 /** Full-screen hologram. Tap anywhere outside a point, the close button or press Escape to go back. */
-export function AvatarFocus({ m, bf, bfText, look = DEFAULT_LOOK, unit, start, ghost, sample, view: initial = 'front', onClose, onMore, moreLabel }: AvatarFocusProps) {
+export function AvatarFocus({ m, bf, bfText, look = DEFAULT_LOOK, unit, start, ghost, heat, sample, view: initial = 'front', caption, onClose, onMore, moreLabel }: AvatarFocusProps) {
   const [view, setView] = useState(initial);
   const [active, setActive] = useState<MeasureKey | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -271,14 +316,15 @@ export function AvatarFocus({ m, bf, bfText, look = DEFAULT_LOOK, unit, start, g
       </div>
       <div className="holo-stage-lg">
         {view === 'front'
-          ? <FocusFront m={m} bf={bf} ghost={ghost} look={look} unit={unit} start={start} sample={sample} active={active} onPick={(k) => setActive(active === k ? null : k)} />
-          : <svg className="holo-svg" role="img" aria-label="Side view of your body scan" viewBox={`${66 - (FRONT_W + PAD * 2) / 2} -6 ${FRONT_W + PAD * 2} 384`} preserveAspectRatio="xMidYMid meet"><Defs id="sx" h={400} /><SideBody m={m} bf={bf} ghost={ghost} id="sx" look={look} /></svg>}
+          ? <FocusFront m={m} bf={bf} ghost={ghost} heat={heat} look={look} unit={unit} start={start} sample={sample} active={active} onPick={(k) => setActive(active === k ? null : k)} />
+          : <svg className="holo-svg" role="img" aria-label="Side view of your body scan" viewBox={`${66 - (FRONT_W + PAD * 2) / 2} -6 ${FRONT_W + PAD * 2} 384`} preserveAspectRatio="xMidYMid meet"><Defs id="sx" h={400} /><SideBody m={m} bf={bf} ghost={ghost} heat={heat} id="sx" look={look} /></svg>}
       </div>
       <div className="holo-foot col" onClick={stop}>
         <div className="seg" role="group" aria-label="View" style={{ alignSelf: 'center' }}>
           <button aria-pressed={view === 'front'} onClick={() => setView('front')}>Front</button>
           <button aria-pressed={view === 'side'} onClick={() => setView('side')}>Side</button>
         </div>
+        {caption && <span className="tiny muted" style={{ textAlign: 'center' }}>{caption}</span>}
         {sample && <span className="tiny muted" style={{ textAlign: 'center' }}>Sample shape. Add your measurements to see yours.</span>}
         {onMore && <button className="btn subtle" onClick={onMore}>{moreLabel ?? 'Open measurements'}</button>}
         <span className="tiny muted" style={{ textAlign: 'center' }}>{view === 'front' ? 'Tap a point to highlight it. Tap anywhere else to close.' : 'Tap anywhere to close.'}</span>

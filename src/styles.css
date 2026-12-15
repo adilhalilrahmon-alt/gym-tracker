@@ -207,3 +207,24 @@ details summary::-webkit-details-marker { display: none; }
 @keyframes holo-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes holo-rise { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .holo-focus, .holo-focus.out, .holo-focus .holo-stage-lg { animation: none; } .holo-tap:active { transform: none; } }
+
+/* Avatar page: time strip, compare chips, change-map legend and cross-section slices. */
+.hot { color: var(--coral); font-weight: 700; }
+.linkish { background: none; border: none; padding: 0; color: var(--gold); font-weight: 700; }
+.scrub { position: relative; height: 58px; border-radius: 14px; background: rgba(5, 8, 22, .45); border: 1px solid var(--line); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.scrub:focus-visible { outline: 2px solid rgba(255, 181, 71, .6); outline-offset: 2px; }
+.scrub svg { display: block; }
+.scrub-dot { position: absolute; bottom: 5px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(5, 8, 22, .8); pointer-events: none; }
+.scrub-knob { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFE3C2, var(--gold) 60%, var(--amber)); box-shadow: 0 0 0 3px rgba(255, 181, 71, .25), 0 4px 12px rgba(0, 0, 0, .35); pointer-events: none; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex-shrink: 0; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); color: var(--muted); font-weight: 600; font-size: 13px; }
+.chips button[aria-pressed='true'] { background: rgba(255, 181, 71, .18); border-color: rgba(255, 181, 71, .55); color: var(--text); }
+.chips button:disabled { opacity: .35; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.swatch.dash { background: none; border: 1.2px dashed rgba(255, 255, 255, .8); }
+.slice svg { overflow: visible; }
+details.how summary { cursor: pointer; color: var(--gold); list-style: none; }
+details.how summary::-webkit-details-marker { display: none; }
+details.how summary::after { content: ' ›'; }
+details.how[open] summary::after { content: ' ⌄'; }
