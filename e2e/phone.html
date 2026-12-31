@@ -8,12 +8,11 @@
 <meta charset="utf-8"><title>Phone</title>
 <style>body{margin:0;background:#888;display:flex;gap:16px;justify-content:center}iframe{border:0;flex:none}</style>
 <body><script type="module">
-import { SEEDS } from './seed.mjs';
-const q = new URLSearchParams(location.search), seed = q.get('seed'), list = (k, d) => (q.get(k) ?? d).split(',');
+const q = new URLSearchParams(location.search), { SEEDS } = await import(`./seed.mjs?${q.get('b') ?? ''}`), seed = q.get('seed'), list = (k, d) => (q.get(k) ?? d).split(',');
 const apps = list('app', './'), keys = list('key', 'gym-tracker:preview'), dos = list('do', ''), scrolls = list('scroll', '0');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // The wait keeps a page reader's first look short.
-if (!q.get('refs')) await wait(2600);
+if (!q.get('refs')) await wait(4000);
 apps.forEach(async (app, i) => {
   if (seed) localStorage.setItem(keys[i] ?? keys[0], JSON.stringify(SEEDS[seed]));
   const f = document.createElement('iframe');

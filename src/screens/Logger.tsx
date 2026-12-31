@@ -199,7 +199,9 @@ export function Logger({ onClose }: { onClose: () => void }) {
     );
     const a = suggestNext(workouts, ex.key, custom, { hold });
     const plan = a ? a.next ?? a.last : [];
-    const n = ex.sets.length, last = ex.sets[n - 1];
+    const n = ex.sets.length;
+    // A set that looks like a typo doesn't steer the next one.
+    const last = ex.sets.filter((_, j) => !ex.flags.some((f) => f.kind === 'jump' && f.setIndex === j && !kept.has(flagKey(ex, j)))).pop();
     // The next set to do: today's own weight wins once it differs from the plan.
     const base = plan[n] && (!last || !plan[n - 1] || same(last, plan[n - 1]) || last.weight === plan[n - 1].weight) ? plan[n] : last ?? plan[plan.length - 1] ?? null;
     const aim = tweak && tweak.i === i && tweak.n === n ? tweak.set : base;
@@ -221,7 +223,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        {aim && !edit && aim.weight != null && info.equip === 'barbell' && (
+        {aim && !edit && aim.weight != null && aim.weight <= 800 && info.equip === 'barbell' && (
           <div style={{ background: 'var(--deep)', borderRadius: 16, padding: '12px 0 10px', overflow: 'hidden' }}>
             <LoadArt info={info} weight={aim.weight} reps={aim.reps} label={platesText(aim.weight)} />
             <div className="small muted" style={{ textAlign: 'center', paddingTop: 6 }}>{platesText(aim.weight)}</div>
@@ -240,7 +242,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
                 </div>
                 {bad && (
                   <div className="row wrap" style={{ gap: 8, background: 'var(--warn-bg)', color: 'var(--warn-text)', borderRadius: 16, padding: 12 }}>
-                    <span className="grow small">{f!.message}</span>
+                    <span className="small" style={{ flexBasis: '100%' }}>{f!.message}</span>
                     <button className="btn sm" onClick={() => changeSet(i, j, { ...s, weight: f!.suggestion ?? s.weight })}>Make it {f!.suggestion}</button>
                     <button className="btn ghost sm" onClick={() => setKept(new Set([...kept, flagKey(ex, j)]))}>Keep {s.weight}</button>
                   </div>
