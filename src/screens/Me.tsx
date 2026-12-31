@@ -8,16 +8,17 @@ import { AvatarFocus, BIGGER, FrontAvatar, SMALLER, SideAvatar, heatPaint, setHe
 import { Icon, Sheet } from '../components/ui';
 import { Settings } from './Settings';
 import { avatarFromPhoto, useSyncStatus } from '../lib/sync';
+import { Seg } from '../components/motion';
 import { showLen, showW, toInches, type BodyUnit, type WeightUnit } from '../lib/units';
 
 /** Inches / cm switch. Changing it here changes it everywhere. */
 function UnitSwitch({ unit, onChange }: { unit: BodyUnit; onChange?: (u: BodyUnit) => void }) {
   const pick = (u: BodyUnit) => { if (u !== unit) { actions.updateSettings({ bodyUnit: u }); onChange?.(u); } };
   return (
-    <div className="seg" role="group" aria-label="Measurement units">
+    <Seg role="group" aria-label="Measurement units">
       <button type="button" aria-pressed={unit === 'in'} onClick={() => pick('in')}>in</button>
       <button type="button" aria-pressed={unit === 'cm'} onClick={() => pick('cm')}>cm</button>
-    </div>
+    </Seg>
   );
 }
 
@@ -76,9 +77,9 @@ function ScanSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Calibrate with a scan" onClose={onClose}>
       <p className="muted small" style={{ margin: 0 }}>Tape formulas and smart scales can each be several points off for one person. One result from a DEXA or Bod Pod lets the app correct for that. Every day after it then follows your tape and weight from there.</p>
-      <div className="seg" role="group" aria-label="Scan type" style={{ alignSelf: 'flex-start' }}>
+      <Seg role="group" aria-label="Scan type" style={{ alignSelf: 'flex-start' }}>
         {(['dexa', 'bodpod', 'other'] as const).map((k) => <button key={k} type="button" aria-pressed={method === k} onClick={() => setMethod(k)}>{k === 'dexa' ? 'DEXA' : k === 'bodpod' ? 'Bod Pod' : 'Other'}</button>)}
-      </div>
+      </Seg>
       <div className="grid2">
         <div className="field">
           <label htmlFor="r-bf">Body fat (%)</label>
@@ -267,10 +268,10 @@ export function Me() {
           <div className="between" style={{ alignItems: 'center', gap: 10 }}>
             <span className="eyebrow">{fmt(sel, true)}</span>
             {hasTape && ghost && (
-              <div className="seg" role="group" aria-label="Layout" style={{ flexShrink: 0 }}>
+              <Seg role="group" aria-label="Layout" style={{ flexShrink: 0 }}>
                 <button aria-pressed={layout === 'body'} onClick={() => setLayout('body')}>Now</button>
                 <button aria-pressed={layout === 'then'} onClick={() => setLayout('then')}>Then · now</button>
-              </div>
+              </Seg>
             )}
           </div>
           <span className="small" style={{ color: now.measured ? 'var(--gold)' : 'var(--muted)', fontWeight: 700 }}>{status}{statusSub && <span className="muted" style={{ fontWeight: 500 }}> · {statusSub}</span>}</span>

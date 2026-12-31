@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { actions, todayISO, useStore } from '../lib/store';
 import { addDays, avgPerWeek, durationMin, heatmap, monthGrid, parseDate, perfectWeeks, sessionsByDay, setCount, streakBar, streakWeeks, usualStart, weekCount, weekStart, weeksTrained } from '../lib/stats';
+import { HEAT, HeatMap } from '../components/HeatMap';
 import { Sheet } from '../components/ui';
-
-const COLORS = ['rgba(255, 255, 255, .07)', '#1F7A80', '#36D6C3'];
 
 export function Streak() {
   const s = useStore((x) => x);
@@ -53,12 +52,10 @@ export function Streak() {
 
       <section className="card col" style={{ gap: 10 }}>
         <div className="between"><strong>Last 6 months</strong><span className="small muted">Each square is a day</span></div>
-        <div className="heat" role="img" aria-label="Heat map of workouts over the last 26 weeks">
-          {cells.map((c) => <span key={c.date} title={c.date} style={{ background: c.level < 0 ? 'transparent' : COLORS[c.level] }} />)}
-        </div>
+        <HeatMap cells={cells} workouts={s.workouts} />
         <div className="row small muted" style={{ gap: 6 }}>
           <span>Rest</span>
-          {COLORS.map((c) => <span key={c} style={{ width: 10, height: 10, borderRadius: 3, background: c }} />)}
+          {HEAT.map((c) => <span key={c} style={{ width: 10, height: 10, borderRadius: 3, background: c }} />)}
           <span>60+ min</span>
         </div>
       </section>

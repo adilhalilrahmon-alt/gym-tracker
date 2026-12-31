@@ -4,6 +4,8 @@ import { STALL_ADVICE, parseDate, dayNumber } from '../lib/stats';
 import { liftInsight, setsLabel, suggestNext, goalPace } from '../lib/insights';
 import { GROUPS, isLibraryLift, type Group } from '../lib/lifts';
 import { Icon, LineChart, dayLabel } from './ui';
+import { BarChart } from './charts';
+import { Seg } from './motion';
 import { LiftPicker } from './LiftPicker';
 
 const short = (iso: string) => parseDate(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
@@ -76,15 +78,18 @@ export function LiftDetail({ liftKey, onClose }: { liftKey: string; onClose: () 
               <div className="between">
                 <span className="small" style={{ fontWeight: 800 }}>{chart === 'score' ? `${scoreName}${unit ? `, ${unit}` : metric === 'set' ? ' (est. 1RM, lb)' : ''}` : 'Volume per session, lb'}</span>
                 {metric !== 'time' && metric !== 'reps' && (
-                  <div className="seg" role="group" aria-label="Chart">
+                  <Seg role="group" aria-label="Chart">
                     <button aria-pressed={chart === 'score'} onClick={() => setChart('score')}>Strength</button>
                     <button aria-pressed={chart === 'volume'} onClick={() => setChart('volume')}>Volume</button>
-                  </div>
+                  </Seg>
                 )}
               </div>
-              <LineChart label={`${info.name} by date`} height={150} xLabel={dayLabel} goal={chart === 'score' && metric !== 'set' ? best?.score : undefined}
-                series={[{ values: h.map((p) => ({ x: dayNumber(p.date), y: chart === 'volume' ? p.volume : metric === 'set' ? p.e1rm : p.score })), color: chart === 'volume' ? '#36D6C3' : '#FFB547', dots: true }]} />
-              <span className="tiny muted">Dots are sessions{all.length > h.length ? ', easy days left out' : ''}.{chart === 'score' && metric !== 'set' ? ' The dashed line is your best.' : ''}{metric === 'set' && chart === 'score' ? ' Accessory lifts are judged on best set and volume, so treat this line as a rough guide.' : ''}</span>
+              {chart === 'volume'
+                ? <BarChart color="#36D6C3" height={150} label={`${info.name} volume per session`} yFmt={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)))}
+                    bars={h.slice(-14).map((p, j, a) => ({ y: p.volume, title: short(p.date), value: `${Math.round(p.volume).toLocaleString()} lb`, tick: j === 0 || j === a.length - 1 ? short(p.date) : undefined }))} />
+                : <LineChart label={`${info.name} by date`} height={150} xLabel={dayLabel} goal={metric !== 'set' ? best?.score : undefined} tipY={(v) => `${Math.round(v)}${unit ? ` ${unit}` : ''}`}
+                    series={[{ values: h.map((p) => ({ x: dayNumber(p.date), y: metric === 'set' ? p.e1rm : p.score })), color: '#FFB547', dots: true }]} />}
+              <span className="tiny muted">{chart === 'volume' ? 'Bars are sessions' : 'Dots are sessions'}{all.length > h.length ? ', easy days left out' : ''}.{chart === 'score' && metric !== 'set' ? ' The dashed line is your best.' : ''}{metric === 'set' && chart === 'score' ? ' Accessory lifts are judged on best set and volume, so treat this line as a rough guide.' : ''}</span>
             </>
           ) : <span className="tiny muted">A chart appears after your second session.</span>}
         </section>

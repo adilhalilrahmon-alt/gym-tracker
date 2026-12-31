@@ -36,6 +36,19 @@ export function setCount(w: Workout): number {
   return w.exercises.reduce((n, e) => n + e.sets.length, 0);
 }
 
+/** Sets and workouts for each of the last `weeks` weeks, oldest first and this week last. Starts at the first logged week. */
+export function weeklySets(workouts: Workout[], today = todayISO(), weeks = 8): { week: string; sets: number; sessions: number }[] {
+  const now = weekStart(parseDate(today));
+  const out = Array.from({ length: weeks }, (_, i) => ({ week: addDays(now, -7 * (weeks - 1 - i)), sets: 0, sessions: 0 }));
+  const by = new Map(out.map((w) => [w.week, w]));
+  for (const w of workouts) {
+    const t = by.get(weekStart(new Date(w.startedAt)));
+    if (t) { t.sets += setCount(w); t.sessions++; }
+  }
+  const first = out.findIndex((w) => w.sessions > 0);
+  return first < 0 ? [] : out.slice(first);
+}
+
 // ---- lifts ----
 export interface LiftPoint {
   date: string;

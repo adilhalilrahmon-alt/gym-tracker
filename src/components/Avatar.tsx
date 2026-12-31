@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { Seg } from './motion';
 import { BANDS, FRONT_W, bandY, front, side, setHeightCm } from '../lib/avatar';
 import { MEASURE_KEYS, type AvatarFeatures, type MeasureKey } from '../lib/store';
 import { showLen, type BodyUnit } from '../lib/units';
@@ -320,10 +321,10 @@ export function AvatarFocus({ m, bf, bfText, look = DEFAULT_LOOK, unit, start, g
           : <svg className="holo-svg" role="img" aria-label="Side view of your body scan" viewBox={`${66 - (FRONT_W + PAD * 2) / 2} -6 ${FRONT_W + PAD * 2} 384`} preserveAspectRatio="xMidYMid meet"><Defs id="sx" h={400} /><SideBody m={m} bf={bf} ghost={ghost} heat={heat} id="sx" look={look} /></svg>}
       </div>
       <div className="holo-foot col" onClick={stop}>
-        <div className="seg" role="group" aria-label="View" style={{ alignSelf: 'center' }}>
+        <Seg role="group" aria-label="View" style={{ alignSelf: 'center' }}>
           <button aria-pressed={view === 'front'} onClick={() => setView('front')}>Front</button>
           <button aria-pressed={view === 'side'} onClick={() => setView('side')}>Side</button>
-        </div>
+        </Seg>
         {caption && <span className="tiny muted" style={{ textAlign: 'center' }}>{caption}</span>}
         {sample && <span className="tiny muted" style={{ textAlign: 'center' }}>Sample shape. Add your measurements to see yours.</span>}
         {onMore && <button className="btn subtle" onClick={onMore}>{moreLabel ?? 'Open measurements'}</button>}

@@ -1,5 +1,7 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Tip, useScrub } from './charts';
+import { calm } from './motion';
 
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -16,16 +18,59 @@ export const Icon = {
   dot: <svg aria-hidden="true" width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#FF6B5E" /></svg>,
 };
 
-/** Bottom sheet. Drawn on <body> so it sits above the tab bar wherever it's opened from. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/**
+ * Bottom sheet. Drawn on <body> so it sits above the tab bar wherever it's opened from.
+ * Slides in and out, and its header can be pulled down to dismiss it (Transitions.dev, "Drawer sheet").
+ * Pass children as a function to get a close() that slides out first.
+ */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode | ((close: () => void) => ReactNode) }) {
+  const [out, setOut] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; t: number; d: number } | null>(null);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const close = () => {
+    if (timer.current) return;
+    if (calm()) { onClose(); return; }
+    setOut(true);
+    timer.current = window.setTimeout(onClose, 240);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button') || out) return;
+    drag.current = { y: e.clientY, t: performance.now(), d: 0 };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    panel.current?.classList.add('held');
+  };
+  const move = (e: PointerEvent) => {
+    if (!drag.current || !panel.current) return;
+    const d = e.clientY - drag.current.y;
+    drag.current.d = d < 0 ? d * 0.2 : d;
+    panel.current.style.translate = `0 ${drag.current.d}px`;
+  };
+  const up = () => {
+    const g = drag.current, p = panel.current;
+    if (!g || !p) return;
+    drag.current = null;
+    p.classList.remove('held');
+    p.style.translate = '';
+    if (g.d > p.offsetHeight * 0.3 || g.d / Math.max(1, performance.now() - g.t) > 0.6) close();
+  };
   return createPortal(
-    <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="between">
-          <h2>{title}</h2>
-          <button className="btn ghost" style={{ height: 40 }} onClick={onClose}>Close</button>
+    <div className={`sheet-bg${out ? ' out' : ''}`} onClick={close}>
+      <div className="sheet" ref={panel} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <span className="sheet-grip" aria-hidden="true" />
+          <div className="between">
+            <h2>{title}</h2>
+            <button className="btn ghost" style={{ height: 40 }} onClick={close}>Close</button>
+          </div>
         </div>
-        {children}
+        {typeof children === 'function' ? children(close) : children}
       </div>
     </div>,
     document.body,
@@ -45,13 +90,13 @@ export function Ring({ value, target }: { value: number; target: number }) {
         </linearGradient>
       </defs>
       <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,.09)" strokeWidth="7" />
-      {value > 0 && <circle cx="40" cy="40" r="32" fill="none" stroke={`url(#rg${id})`} strokeWidth="7" strokeLinecap="round" strokeDasharray={`${frac * c} ${c}`} transform="rotate(-90 40 40)" />}
+      {value > 0 && <circle cx="40" cy="40" r="32" fill="none" stroke={`url(#rg${id})`} strokeWidth="7" strokeLinecap="round" style={{ transition: 'stroke-dasharray .6s cubic-bezier(.22, 1, .36, 1)' }} strokeDasharray={`${frac * c} ${c}`} transform="rotate(-90 40 40)" />}
       <text x="40" y="47" textAnchor="middle" fontFamily="Manrope, sans-serif" fontSize="20" fontWeight="600" letterSpacing="-.5" fill="#F5F3EF">{value}/{target}</text>
     </svg>
   );
 }
 
-export interface Series { values: { x: number; y: number }[]; color: string; dots?: boolean; width?: number }
+export interface Series { values: { x: number; y: number }[]; color: string; dots?: boolean; width?: number; /** Shown in the touch readout. */ name?: string }
 
 /** Day number (days since 1970, as the charts use) → "Nov 11". */
 export const dayLabel = (x: number) => new Date(x * 864e5).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -81,11 +126,20 @@ export function Spark({ values, color = '#FFB547' }: { values: number[]; color?:
 
 /**
  * Small line chart; x values are day numbers. Pass xLabel to print dates under the chart.
+ * Slide a finger across it to read any point; tipX and tipY word the readout.
  * goalEdge: keep the axis fitted to the data and show an off-chart goal as a label at the edge.
  */
-export function LineChart({ series, goal, goalEdge, goalLabel, height = 140, label, xLabel, yFmt = (v) => String(Math.round(v)), zero }: { series: Series[]; goal?: number; goalEdge?: boolean; goalLabel?: string; height?: number; label: string; xLabel?: (x: number) => string; yFmt?: (v: number) => string; zero?: boolean }) {
+export function LineChart({ series, goal, goalEdge, goalLabel, height = 140, label, xLabel, yFmt = (v) => String(Math.round(v)), tipX, tipY, zero }: { series: Series[]; goal?: number; goalEdge?: boolean; goalLabel?: string; height?: number; label: string; xLabel?: (x: number) => string; yFmt?: (v: number) => string; tipX?: (x: number) => string; tipY?: (v: number) => string; zero?: boolean }) {
   const W = 320, H = height + (xLabel ? 14 : 0), pad = { l: 34, r: 12, t: 10, b: xLabel ? 32 : 18 };
   const all = series.flatMap((s) => s.values);
+  const uid = useId().replace(/:/g, '');
+  const title = tipX ?? xLabel;
+  const { at, bind } = useScrub((share) => {
+    if (!title || all.length < 2) return null;
+    const lo = Math.min(...all.map((p) => p.x)), hi = Math.max(...all.map((p) => p.x), lo + 1);
+    const x = lo + ((share * W - pad.l) / (W - pad.l - pad.r)) * (hi - lo);
+    return all.reduce((a, p) => (Math.abs(p.x - x) < Math.abs(a - x) ? p.x : a), all[0].x);
+  });
   if (all.length === 0) return <p className="muted small">No data yet.</p>;
   const ys = all.map((p) => p.y).concat(goal != null && !goalEdge ? [goal] : []).concat(zero ? [0] : []);
   let y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -95,9 +149,10 @@ export function LineChart({ series, goal, goalEdge, goalLabel, height = 140, lab
   const x0 = Math.min(...all.map((p) => p.x)), x1 = Math.max(...all.map((p) => p.x), x0 + 1);
   const sx = (x: number) => pad.l + ((x - x0) / (x1 - x0)) * (W - pad.l - pad.r);
   const sy = (y: number) => pad.t + (1 - (y - y0) / (y1 - y0)) * (H - pad.t - pad.b);
-  const uid = useId().replace(/:/g, '');
   const base = sy(y0);
+  const hits = at == null ? [] : series.flatMap((s) => { const p = s.values.find((v) => v.x === at); return p ? [{ s, y: p.y }] : []; });
   return (
+    <div className="chart" {...bind}>
     <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}>
       <defs>
         {series.map((s, i) => (
@@ -133,6 +188,10 @@ export function LineChart({ series, goal, goalEdge, goalLabel, height = 140, lab
           </g>
         );
       })}
+      {hits.length > 0 && <line x1={sx(at!)} x2={sx(at!)} y1={pad.t} y2={base} stroke="rgba(245,243,239,.45)" strokeWidth="1" strokeDasharray="3 3" />}
+      {hits.map(({ s, y }, i) => <circle key={i} cx={sx(at!)} cy={sy(y)} r="4.4" fill={s.color} stroke="#0A1026" strokeWidth="2" />)}
     </svg>
+    {hits.length > 0 && title && <Tip share={sx(at!) / W} title={title(at!)} rows={hits.map(({ s, y }) => ({ color: s.color, name: s.name, value: (tipY ?? yFmt)(y) }))} />}
+    </div>
   );
 }

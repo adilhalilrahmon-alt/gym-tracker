@@ -6,14 +6,15 @@ import { GoogleCard } from '../components/GoogleCard';
 import { NotifyCard } from '../components/NotifyCard';
 import { Icon } from '../components/ui';
 import { maxHrFromAge } from '../lib/zones';
+import { Seg } from '../components/motion';
 import { feetInches, showHeight, showW, toCm, toLb, type BodyUnit, type WeightUnit } from '../lib/units';
 import { bodyCsv, download, setsCsv } from '../lib/export';
 
-function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { v: T; t: string }[]; onChange: (v: T) => void }) {
+function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { v: T; t: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <Seg role="group" aria-label={label}>
       {options.map((o) => <button key={o.v} type="button" aria-pressed={value === o.v} onClick={() => value !== o.v && onChange(o.v)}>{o.t}</button>)}
-    </div>
+    </Seg>
   );
 }
 
@@ -82,15 +83,15 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </div>
         <div className="between">
           <span className="small" style={{ fontWeight: 800, color: 'var(--muted)' }}>Body weight in</span>
-          <Seg label="Body weight units" value={wu} options={[{ v: 'lb', t: 'lb' }, { v: 'kg', t: 'kg' }]} onChange={(v) => actions.updateSettings({ weightUnit: v })} />
+          <Choice label="Body weight units" value={wu} options={[{ v: 'lb', t: 'lb' }, { v: 'kg', t: 'kg' }]} onChange={(v) => actions.updateSettings({ weightUnit: v })} />
         </div>
         <div className="between">
           <span className="small" style={{ fontWeight: 800, color: 'var(--muted)' }}>Measurements and height in</span>
-          <Seg label="Measurement units" value={unit} options={[{ v: 'in', t: 'in' }, { v: 'cm', t: 'cm' }]} onChange={(v) => actions.updateSettings({ bodyUnit: v })} />
+          <Choice label="Measurement units" value={unit} options={[{ v: 'in', t: 'in' }, { v: 'cm', t: 'cm' }]} onChange={(v) => actions.updateSettings({ bodyUnit: v })} />
         </div>
         <div className="between">
           <span className="small" style={{ fontWeight: 800, color: 'var(--muted)' }}>Rest clock while logging</span>
-          <Seg label="Rest clock" value={set.restTimer === false ? 'off' : 'on'} options={[{ v: 'on', t: 'On' }, { v: 'off', t: 'Off' }]} onChange={(v) => actions.updateSettings({ restTimer: v === 'on' })} />
+          <Choice label="Rest clock" value={set.restTimer === false ? 'off' : 'on'} options={[{ v: 'on', t: 'On' }, { v: 'off', t: 'Off' }]} onChange={(v) => actions.updateSettings({ restTimer: v === 'on' })} />
         </div>
         <span className="tiny muted">Age sets your max heart rate (208 − 0.7 × age) for the heart-rate zones. Type a measured max instead if you know it. Lifts are always in lb.</span>
       </section>

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { actions, todayISO, useStore } from '../lib/store';
-import { addDays, durationMin, parseDate, setCount, sevenDayAvg, dayNumber } from '../lib/stats';
+import { addDays, durationMin, parseDate, setCount, sevenDayAvg, dayNumber, weeklySets } from '../lib/stats';
 import { goalPace, groupSummary, liftInsight, strengthVsWeight, workoutPRs } from '../lib/insights';
 import { formatSet } from '../lib/parser';
 import { cleanName } from '../lib/lifts';
 import { showW } from '../lib/units';
 import { LineChart, Spark, dayLabel } from '../components/ui';
+import { BarChart } from '../components/charts';
+import { Orb } from '../components/motion';
 import { HrZones } from '../components/HrZones';
 import { EditWorkoutSheet } from '../components/EditWorkoutSheet';
 import { askCoach, coachNote, weeklyNow, useSyncStatus } from '../lib/sync';
@@ -47,6 +49,9 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
   const compoundKeys = useMemo(() => groups.flatMap((g) => g.lifts).filter((k) => liftInsight(s.workouts, k, [], custom, today).metric === 'e1rm'), [groups, s.workouts, custom, today]);
   const svw = useMemo(() => strengthVsWeight(s.workouts, s.weighIns, compoundKeys, custom, today), [s.workouts, s.weighIns, compoundKeys, custom, today]);
 
+  const weeks = useMemo(() => weeklySets(s.workouts, today), [s.workouts, today]);
+  const fullWeeks = weeks.slice(0, -1);
+
   const words = cleanName(q).split(' ').filter(Boolean);
   const list = [...s.workouts].reverse().filter((w) => !words.length || words.every((x) => cleanName(`${w.label ?? ''} ${w.exercises.map((e) => e.name).join(' ')} ${w.note ?? ''}`).includes(x)));
 
@@ -57,7 +62,7 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
       <section className="card col" style={{ gap: 8 }}>
         <div className="between">
           <h2>Weekly review</h2>
-          <button className="btn subtle" style={{ height: 38 }} disabled={busy === 'weekly'} onClick={() => ask('weekly', weeklyNow)}>{busy === 'weekly' ? 'Writing…' : weekly ? 'Refresh' : 'Write now'}</button>
+          <button className="btn subtle" style={{ height: 38 }} aria-busy={busy === 'weekly'} disabled={busy === 'weekly'} onClick={() => ask('weekly', weeklyNow)}>{busy === 'weekly' ? <span className="row" style={{ gap: 8 }}><Orb />Writing…</span> : weekly ? 'Refresh' : 'Write now'}</button>
         </div>
         {weekly ? <p style={{ margin: 0, lineHeight: 1.45, whiteSpace: 'pre-line' }}>{weekly.text}</p> : <span className="small muted">Your coach writes this every Sunday at 6 pm. Tap Write now for one today.</span>}
         {weeklies.length > 1 && (
@@ -78,7 +83,7 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
             <label className="small" style={{ fontWeight: 800 }} htmlFor="ask">Ask your coach about your data</label>
             <div className="row">
               <input id="ask" className="input" placeholder="Why is squat up but bench flat?" value={question} maxLength={300} onChange={(e) => setQuestion(e.target.value)} />
-              <button className="btn" type="submit" disabled={busy === 'ask' || question.trim().length < 4}>{busy === 'ask' ? '…' : 'Ask'}</button>
+              <button className="btn" type="submit" aria-label="Ask" aria-busy={busy === 'ask'} disabled={busy === 'ask' || question.trim().length < 4}>{busy === 'ask' ? <Orb ink="27,18,6" /> : 'Ask'}</button>
             </div>
             {asks.slice(0, 3).map((a) => (
               <div key={a.id} className="col" style={{ gap: 2 }}>
@@ -110,9 +115,10 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
           goalEdge
           goalLabel={`goal ${showW(s.settings.goalWeight, u)}`}
           yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)}
+          tipY={(v) => `${v.toFixed(1)} ${u}`}
           series={[
-            { values: recentW.map((w) => ({ x: dayNum(w.date), y: showW(w.weight, u) })), color: '#A9B3D6', dots: true, width: 0 },
-            { values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: '#36D6C3' },
+            { values: recentW.map((w) => ({ x: dayNum(w.date), y: showW(w.weight, u) })), color: '#A9B3D6', dots: true, width: 0, name: 'Weigh-in' },
+            { values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: '#36D6C3', name: '7-day avg' },
           ]}
         />
       </section>
@@ -122,7 +128,19 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
           <h2>Strength vs body weight</h2>
           <span className="small muted">Change since 90 days ago. <strong style={{ color: '#FFB547' }}>Gold</strong> is your main lifts (average est. 1RM), <strong style={{ color: '#36D6C3' }}>teal</strong> is body weight. Gold holding while teal falls means you're keeping strength as you cut.</span>
           <LineChart label="Percent change in strength and body weight" xLabel={dayLabel} zero yFmt={(v) => `${v > 0 ? '+' : ''}${v.toFixed(0)}%`}
-            series={[{ values: svw.weight, color: '#36D6C3' }, { values: svw.strength, color: '#FFB547', dots: true }]} />
+            tipY={(v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`} series={[{ values: svw.weight, color: '#36D6C3', name: 'Weight' }, { values: svw.strength, color: '#FFB547', dots: true, name: 'Strength' }]} />
+        </section>
+      )}
+
+      {weeks.filter((w) => w.sets > 0).length > 1 && (
+        <section className="card col" style={{ gap: 8 }}>
+          <h2>Sets per week</h2>
+          <span className="small muted">
+            {fullWeeks.length > 0 && <>You averaged <strong style={{ color: 'var(--text)' }}>{Math.round(fullWeeks.reduce((n, w) => n + w.sets, 0) / fullWeeks.length)} sets</strong> over the last {fullWeeks.length === 1 ? 'full week' : `${fullWeeks.length} full weeks`}. </>}
+            The outlined bar is this week so far. Touch a bar for details.
+          </span>
+          <BarChart open color="#FFB547" label="Sets per week"
+            bars={weeks.map((w, i) => ({ y: w.sets, title: i === weeks.length - 1 ? 'This week' : `Week of ${longDate(w.week)}`, value: `${w.sets} set${w.sets === 1 ? '' : 's'}, ${w.sessions} workout${w.sessions === 1 ? '' : 's'}`, tick: (weeks.length - 1 - i) % 2 === 0 ? longDate(w.week) : undefined }))} />
         </section>
       )}
 
@@ -176,14 +194,14 @@ export function Progress({ onWeight, onLift }: { onWeight: () => void; onLift: (
                 <div className="col" style={{ gap: 4 }}>
                   <span className="eyebrow" style={{ color: 'var(--gold)' }}>Coach</span>
                   {noteFor(w.id) ? <p style={{ margin: 0, lineHeight: 1.45 }}>{noteFor(w.id)!.text}</p> : <span className="small muted">{w.hr ? 'No note yet.' : 'Your note arrives once heart rate syncs, or 45 min after you finish.'}</span>}
-                  <button className="btn subtle" style={{ height: 38, alignSelf: 'flex-start' }} disabled={busy === w.id} onClick={() => ask(w.id, () => coachNote(w.id, !!noteFor(w.id)))}>{busy === w.id ? 'Thinking…' : noteFor(w.id) ? 'Rewrite note' : 'Get coach note now'}</button>
+                  <button className="btn subtle" style={{ height: 38, alignSelf: 'flex-start' }} aria-busy={busy === w.id} disabled={busy === w.id} onClick={() => ask(w.id, () => coachNote(w.id, !!noteFor(w.id)))}>{busy === w.id ? <span className="row" style={{ gap: 8 }}><Orb />Thinking…</span> : noteFor(w.id) ? 'Rewrite note' : 'Get coach note now'}</button>
                   {msg?.key === w.id && <span className={`small ${msg.bad ? 'warn' : 'up'}`} role="status">{msg.text}</span>}
                 </div>
                 {w.hr && (
                   <div className="col" style={{ gap: 4 }}>
                     <span className="small" style={{ fontWeight: 800 }}>Heart rate <span className="muted">avg {w.hr.avg} · max {w.hr.max} bpm</span></span>
                     <HrZones series={w.hr.series} maxHr={maxHr} guessed={s.settings.maxHr == null} />
-                    <LineChart label={`Heart rate during ${w.label ?? 'workout'}`} height={90} series={[{ values: w.hr.series.map((y, x) => (y == null ? null : { x, y })).filter((p): p is { x: number; y: number } => p !== null), color: '#FF6B5E' }]} />
+                    <LineChart label={`Heart rate during ${w.label ?? 'workout'}`} height={90} tipX={(x) => `Minute ${x + 1}`} tipY={(v) => `${Math.round(v)} bpm`} series={[{ values: w.hr.series.map((y, x) => (y == null ? null : { x, y })).filter((p): p is { x: number; y: number } => p !== null), color: '#FF6B5E' }]} />
                   </div>
                 )}
                 {w.exercises.map((ex, i) => (

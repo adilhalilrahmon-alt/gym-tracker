@@ -1,4 +1,4 @@
-import { e1rm, streakWeeks, weekStart, liftSummary, heatmap, monthGrid, navyBodyFat, sevenDayAvg, stallSentence, dayNumber, bodyFatOn } from './stats';
+import { e1rm, weeklySets, streakWeeks, weekStart, liftSummary, heatmap, monthGrid, navyBodyFat, sevenDayAvg, stallSentence, dayNumber, bodyFatOn } from './stats';
 import { parseWorkout } from './parser';
 import type { Workout } from './store';
 
@@ -29,6 +29,16 @@ describe('stats', () => {
     const days = ['2026-10-26', '2026-10-27', '2026-10-29', '2026-10-30', '2026-11-02', '2026-11-03', '2026-11-05', '2026-11-06', '2026-11-09'];
     const ws = days.map((d) => wk(d, 'squat 225x5'));
     expect(streakWeeks(ws, 4, '2026-11-11')).toBe(2); // this week not hit yet, 2 prior weeks hit
+  });
+
+  it('adds up sets per week, keeping empty weeks in between', () => {
+    const ws = [wk('2026-10-27', 'squat 225x5, 225x5'), wk('2026-11-09', 'bench 185x6'), wk('2026-11-11', 'bench 185x6, 185x6')];
+    expect(weeklySets(ws, '2026-11-11')).toEqual([
+      { week: '2026-10-26', sets: 2, sessions: 1 },
+      { week: '2026-11-02', sets: 0, sessions: 0 },
+      { week: '2026-11-09', sets: 3, sessions: 2 },
+    ]);
+    expect(weeklySets([], '2026-11-11')).toEqual([]);
   });
 
   it('turns dates into chart day numbers without a time-zone shift', () => {

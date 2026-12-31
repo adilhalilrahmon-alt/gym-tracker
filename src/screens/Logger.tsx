@@ -6,6 +6,7 @@ import { goalPace, liftSessions, setsLabel, setsText, suggestNext, workoutPRs, t
 import { GROUPS, liftInfo } from '../lib/lifts';
 import { Icon, Sheet } from '../components/ui';
 import { LiftPicker } from '../components/LiftPicker';
+import { Check } from '../components/motion';
 
 function fmtTimer(ms: number) {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -111,7 +112,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
       <div className="overlay">
         <main className="screen" style={{ justifyContent: 'center' }}>
           <div className="card col" style={{ gap: 10 }}>
-            <h2 style={{ color: 'var(--teal)', fontSize: 22 }}>Saved</h2>
+            <h2 className="row" style={{ color: 'var(--teal)', fontSize: 22, gap: 8 }}><Check size={28} />Saved</h2>
             <p style={{ margin: 0 }}>{saved.line}</p>
             {saved.prs.length > 0 && (
               <div className="col" style={{ gap: 6, background: 'rgba(255,181,71,.12)', borderRadius: 14, padding: '10px 12px' }}>

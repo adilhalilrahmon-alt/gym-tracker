@@ -6,7 +6,8 @@ import { showW } from '../lib/units';
 import { AvatarFocus, FrontAvatar } from '../components/Avatar';
 import { SAMPLE } from '../lib/avatar';
 import { useBodyModel } from '../lib/useBody';
-import { Icon, LineChart, Ring } from '../components/ui';
+import { Icon, LineChart, Ring, dayLabel } from '../components/ui';
+import { Rolling } from '../components/motion';
 import { useSyncStatus } from '../lib/sync';
 
 const dayNum = dayNumber;
@@ -70,13 +71,13 @@ export function Home({ onWeight, onGo, onLift }: { onWeight: () => void; onGo: (
         {scan && <AvatarFocus m={m} bf={bf} bfText={bfr ? `${bf.toFixed(1)}%` : '—'} look={s.settings.avatar} unit={s.settings.bodyUnit ?? 'in'} start={meas && body.start < body.end ? body.at(body.start).m : null} sample={!meas} onClose={() => setScan(false)} onMore={() => { setScan(false); onGo('me'); }} moreLabel={meas ? 'Open your measurements' : 'Add your measurements'} />}
         <div className="col" style={{ flex: 1, gap: 6, minWidth: 0 }}>
           <span className="eyebrow">{weighedToday ? 'This morning' : latest ? `Last: ${fmtDay(latest.date)}` : 'Weight'}</span>
-          <span className="big">{latest ? showW(latest.weight, u) : '—'} <span className="small muted">{u}</span></span>
+          <span className="big">{latest ? <Rolling text={String(showW(latest.weight, u))} /> : '—'} <span className="small muted">{u}</span></span>
           <span className="small muted">Goal {showW(goal, u)} {u}{toGo != null && !reached && <> · <strong className="warn">{toGo} {u} to go</strong></>}{reached && <> · <strong className="up">Goal reached</strong></>}</span>
           <div className="bar"><div style={{ width: `${pct}%` }} /></div>
           {!reached && pace?.date && <span className="small">On pace for <strong>{fmtDay(pace.date, pace.date.slice(0, 4) !== today.slice(0, 4))}</strong> <span className="muted">at {showW(Math.abs(pace.rate), u).toFixed(1)} {u}/week</span></span>}
           {!reached && pace?.away && <span className="small warn">Trending away from your goal this month.</span>}
           {pace?.tooFast && <span className="tiny warn">Losing faster than 1% a week. Slower keeps more strength.</span>}
-          {avg.length > 1 && <LineChart label="Weight, 7-day average, last 30 days" height={64} goalEdge yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)} series={[{ values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: '#36D6C3' }]} />}
+          {avg.length > 1 && <LineChart label="Weight, 7-day average, last 30 days" height={64} goalEdge tipX={dayLabel} tipY={(v) => `${v.toFixed(1)} ${u}`} yFmt={(v) => v.toFixed(u === 'kg' ? 1 : 0)} series={[{ values: avg.map((p) => ({ x: dayNum(p.date), y: showW(p.avg, u) })), color: '#36D6C3' }]} />}
           {!weighedToday && <button className="btn subtle" style={{ height: 40 }} onClick={onWeight}>Log today's weight</button>}
           {!meas && <span className="tiny muted">Sample body shape. Add your measurements in Me.</span>}
         </div>

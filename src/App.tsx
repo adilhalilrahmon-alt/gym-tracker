@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { googleRedirectResult, syncAllNow } from './lib/sync';
 import { actions, useStore } from './lib/store';
 import { setHeightCm } from './lib/avatar';
@@ -10,6 +10,7 @@ import { Me } from './screens/Me';
 import { WeightSheet } from './components/WeightSheet';
 import { LiftDetail } from './components/LiftDetail';
 import { Icon, Sheet } from './components/ui';
+import { usePill } from './components/motion';
 
 type Tab = 'home' | 'progress' | 'streak' | 'me';
 const TABS: { id: Tab; label: string; icon: JSX.Element }[] = [
@@ -20,7 +21,12 @@ const TABS: { id: Tab; label: string; icon: JSX.Element }[] = [
 ];
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('home');
+  const [tab, setTabNow] = useState<Tab>('home');
+  // Which way the next page slides in: tabs to the left come from the left.
+  const back = useRef(false);
+  const setTab = (t: Tab) => { if (t === tab) return; back.current = TABS.findIndex((x) => x.id === t) < TABS.findIndex((x) => x.id === tab); setTabNow(t); };
+  const nav = useRef<HTMLElement>(null);
+  const pill = usePill(nav, '[aria-current="page"]');
   // The tab bar hides while scrolling down and comes back on any scroll up (like YouTube).
   const [navHidden, setNavHidden] = useState(false);
   useEffect(() => {
@@ -65,7 +71,7 @@ export function App() {
   setHeightCm(useStore((s) => s.settings.heightCm));
 
   return (
-    <div className="app">
+    <div className={`app${back.current ? ' back' : ''}`}>
       {tab === 'home' && <Home onWeight={() => setWeight(true)} onGo={setTab} onLift={setLift} />}
       {tab === 'progress' && <Progress onWeight={() => setWeight(true)} onLift={setLift} />}
       {tab === 'streak' && <Streak />}
@@ -74,7 +80,8 @@ export function App() {
       {/* Settings don't need the log button, and it covered text there. */}
       {(tab !== 'me' || active) && <button className={`fab ${active ? 'live' : ''} ${navHidden ? 'low' : ''}`} aria-label={active ? 'Resume workout' : 'Log a workout'} onClick={() => setLogging(true)}>{Icon.plus}</button>}
 
-      <nav className={`nav ${navHidden ? 'hidden' : ''}`} aria-label="Main" {...(lift || logging ? { inert: '' as unknown as boolean } : {})}>
+      <nav ref={nav} className={`nav ${navHidden ? 'hidden' : ''}`} aria-label="Main" {...(lift || logging ? { inert: '' as unknown as boolean } : {})}>
+        <span ref={pill} className="t-pill" aria-hidden="true" />
         {TABS.map((t) => (
           <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>{t.icon}{t.label}</button>
         ))}
