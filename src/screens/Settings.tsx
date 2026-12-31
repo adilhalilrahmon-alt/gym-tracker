@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { actions, getState, todayISO, useStore } from '../lib/store';
 import type { AvatarFeatures } from '../lib/store';
 import { avatarFromPhoto, useSyncStatus } from '../lib/sync';
@@ -60,7 +59,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const setLook = (p: Partial<AvatarFeatures>) => actions.updateSettings({ avatar: { ...look, ...p } });
 
   // Drawn on <body> so it covers the tab bar.
-  return createPortal(
+  return (
     <div className="overlay">
       <main className="screen">
         <div className="between"><h1>Settings</h1><button className="icon-btn" aria-label="Close" onClick={onClose}>{Icon.close}</button></div>
@@ -127,7 +126,6 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </section>
         <a className="small muted" href="./third-party.txt">Open-source credits</a>
       </main>
-    </div>,
-    document.body,
+    </div>
   );
 }

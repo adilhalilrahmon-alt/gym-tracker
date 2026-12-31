@@ -25,6 +25,14 @@ apps.forEach(async (app, i) => {
   const doc = f.contentDocument, st = doc.createElement('style');
   st.textContent = '* { scrollbar-width: none }'; doc.head.append(st);
   await wait(900);
+  // &short=62 starts like an iOS 26 Home Screen app: a viewport that many points short, until the page is as tall as the screen.
+  if (q.get('short')) {
+    const full = +(q.get('h') ?? 874), root = doc.documentElement;
+    f.style.height = `${full - q.get('short')}px`; root.style.minHeight = `${full}px`; await wait(500);
+    const nav = doc.querySelector('.dock').getBoundingClientRect();
+    document.title = `short: page ${root.scrollHeight}, viewport ${f.contentWindow.innerHeight}, bar ends ${nav.bottom}`;
+    if (!q.get('stay') && root.scrollHeight >= full) { f.style.height = `${full}px`; await wait(500); document.title += `; full: bar ends ${doc.querySelector('.dock').getBoundingClientRect().bottom}`; }
+  }
   for (const name of (dos[i] ?? '').split('|').filter(Boolean)) {
     if (name.startsWith('scroll:')) { [...doc.querySelectorAll('.screen, .sheet, .log-body')].at(-1)?.scrollTo(0, +name.slice(7)); await wait(200); continue; }
     if (name.startsWith('type:')) {

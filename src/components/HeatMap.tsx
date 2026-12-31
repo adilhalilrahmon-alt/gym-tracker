@@ -1,4 +1,4 @@
-import { useMemo, useState, type PointerEvent } from 'react';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Workout } from '../lib/store';
 import { durationMin, parseDate, sessionsByDay, type HeatCell } from '../lib/stats';
 
@@ -18,15 +18,21 @@ export function HeatMap({ cells, workouts }: { cells: HeatCell[]; workouts: Work
     const d = parseDate(cells[w * 7].date);
     if (d.getDate() <= 7 && w < weeks - 1) months.push({ w, t: d.toLocaleDateString('en-CA', { month: 'short' }).replace('.', '') });
   }
+  const from = useRef<number | null>(null);
   const read = (e: PointerEvent) => {
-    if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons) return;
+    // Scrolling past with a finger picks nothing; a tap or a sideways slide does.
+    if (e.pointerType !== 'mouse') {
+      if (e.type === 'pointerdown') { from.current = e.clientX; return; }
+      if (from.current == null || (e.type === 'pointermove' && Math.abs(e.clientX - from.current) < 5)) return;
+      if (e.type === 'pointerup') from.current = null;
+    }
     const d = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-day]')?.dataset.day;
     if (d) setDay(d);
   };
   const done = day ? byDay.get(day) ?? [] : [];
   return (
     <div className="col" style={{ gap: 8 }}>
-      <div className={`heat${day ? ' picked' : ''}`} role="img" aria-label="Heat map of workouts over the last 26 weeks" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }} onPointerDown={read} onPointerMove={read}>
+      <div className={`heat${day ? ' picked' : ''}`} role="img" aria-label="Heat map of workouts over the last 26 weeks" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }} onPointerDown={read} onPointerMove={read} onPointerUp={read} onPointerCancel={() => { from.current = null; }}>
         {months.map((m) => <em key={m.w} style={{ gridColumn: `${m.w + 1} / span 3` }}>{m.t}</em>)}
         {cells.map((c, i) => c.level < 0 ? null : (
           <span key={c.date} data-day={c.date} className={day === c.date ? 'on' : undefined} style={{ gridColumn: Math.floor(i / 7) + 1, gridRow: (i % 7) + 2 }}><i style={{ background: HEAT[c.level] }} /></span>

@@ -1,5 +1,5 @@
 // App-shell cache: works offline after the first visit.
-const CACHE = 'gym-tracker-v3';
+const CACHE = 'gym-tracker-v4';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './body/man.bin'])));
   self.skipWaiting();
@@ -21,11 +21,13 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  // The page itself skips the browser's own cache, so a new version shows on the next open.
+  const page = e.request.mode === 'navigate' || url.pathname.endsWith('/index.html');
   e.respondWith(
-    fetch(e.request)
+    (page ? fetch(url.href, { cache: 'no-store', credentials: 'same-origin' }) : fetch(e.request))
       .then((res) => {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))

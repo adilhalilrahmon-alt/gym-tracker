@@ -55,6 +55,8 @@ function Timeline({ start, days, value, onChange, weightAt, tapes, scans, from }
   const lo = Math.min(...pts.map((p) => p.w)), hi = Math.max(...pts.map((p) => p.w));
   const y = (w: number) => (hi - lo < 0.5 ? 28 : 10 + (1 - (w - lo) / (hi - lo)) * 36);
   const ref = useRef<HTMLDivElement>(null);
+  // A finger that lands here on its way down the page doesn't change the day: only a tap or a sideways drag does.
+  const touch = useRef<{ x: number; on: boolean } | null>(null);
   const pick = (cx: number) => {
     const r = ref.current!.getBoundingClientRect(), f = Math.max(0, Math.min(1, ((cx - r.left) / r.width - P / W) / (1 - (P * 2) / W)));
     let n = Math.round(start + f * days);
@@ -65,7 +67,9 @@ function Timeline({ start, days, value, onChange, weightAt, tapes, scans, from }
   const key = (e: KeyboardEvent) => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d) return; e.preventDefault(); onChange(Math.max(start, Math.min(start + days, value + d))); };
   return (
     <div ref={ref} className="scrub" role="slider" tabIndex={0} aria-label="Day to show" aria-valuemin={start} aria-valuemax={start + days} aria-valuenow={value} aria-valuetext={fmt(isoOf(value), true)} onKeyDown={key}
-      onPointerDown={(e: PointerEvent<HTMLDivElement>) => { e.currentTarget.setPointerCapture?.(e.pointerId); pick(e.clientX); }} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture?.(e.pointerId)) pick(e.clientX); }}>
+      onPointerDown={(e: PointerEvent<HTMLDivElement>) => { e.currentTarget.setPointerCapture?.(e.pointerId); touch.current = { x: e.clientX, on: e.pointerType === 'mouse' }; if (touch.current.on) pick(e.clientX); }}
+      onPointerMove={(e) => { const f = touch.current; if (!f) return; if (Math.abs(e.clientX - f.x) > 4) f.on = true; if (f.on) pick(e.clientX); }}
+      onPointerUp={(e) => { if (touch.current) pick(e.clientX); touch.current = null; }} onPointerCancel={() => { touch.current = null; }}>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" aria-hidden="true">
         {from != null && <rect x={x(Math.min(from, value))} y="0" width={Math.abs(x(value) - x(from))} height="54" fill="#FBF4E6" opacity=".09" />}
         <path d={pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.n).toFixed(1)} ${y(p.w).toFixed(1)}`).join(' ')} fill="none" stroke="#FFC53D" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />

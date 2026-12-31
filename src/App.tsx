@@ -31,16 +31,20 @@ export function App() {
   // The tab bar hides while scrolling down and comes back on any scroll up. The + stays.
   const [navHidden, setNavHidden] = useState(false);
   useEffect(() => {
-    const last = new WeakMap<EventTarget, number>();
+    // `turn` is where the finger last changed direction. Counting from there, a slow scroll adds up:
+    // a 120 Hz screen reports it a point or two at a time.
+    const last = new WeakMap<EventTarget, { y: number; turn: number; down: boolean }>();
     const onScroll = (e: Event) => {
       const el = e.target as HTMLElement;
       if (!(el instanceof HTMLElement) || !el.classList.contains('screen') || el.closest('.overlay')) return;
-      const y = el.scrollTop, prev = last.get(el) ?? 0;
-      last.set(el, y);
-      const atBottom = el.scrollHeight - el.clientHeight - y < 4;
-      if (y < 40) setNavHidden(false);
-      else if (y - prev > 6 && !atBottom) setNavHidden(true);
-      else if (prev - y > 6) setNavHidden(false);
+      const y = el.scrollTop, was = last.get(el) ?? { y: 0, turn: 0, down: true };
+      if (y === was.y) return;
+      const down = y > was.y, turn = down === was.down ? was.turn : was.y;
+      last.set(el, { y, turn, down });
+      // The end of the page has room for the bar, so it comes back there too.
+      const atEnd = el.scrollHeight - el.clientHeight - y < 8;
+      if (y < 40 || atEnd) setNavHidden(false);
+      else if (down ? y - turn > 10 : turn - y > 10) setNavHidden(down);
     };
     document.addEventListener('scroll', onScroll, true);
     return () => document.removeEventListener('scroll', onScroll, true);
@@ -91,7 +95,7 @@ export function App() {
       {tab === 'body' && <Body onWeight={() => setWeight(true)} onSettings={gear} />}
       {tab === 'streak' && <Streak onLift={setLift} onSettings={gear} />}
 
-      <div className="dock" {...(lift || logging || coach ? { inert: '' as unknown as boolean } : {})}>
+      <div className="dock" {...(lift || logging || coach || settings ? { inert: '' as unknown as boolean } : {})}>
         <nav ref={nav} className={`nav ${navHidden ? 'hidden' : ''}`} aria-label="Main">
           <span ref={pill} className="t-pill" aria-hidden="true" />
           {TABS.map((t) => <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>{t.icon}{t.label}</button>)}
