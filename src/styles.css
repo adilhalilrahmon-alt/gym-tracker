@@ -242,6 +242,7 @@ input[type='checkbox'].tog:checked::after { transform: translateX(20px); backgro
 .stage { position: relative; margin: 0 -18px; background: linear-gradient(#1B535D 0%, #1B535D 78%, #174850 78%, #174850 100%); flex-shrink: 0; overflow: hidden; }
 .stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 .stage .load { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 600; }
+.spot-read { background: rgba(8, 33, 42, .86); border-radius: 18px; padding: 10px 16px 12px; margin: -4px 0 0 -6px; }
 .stage-read { position: absolute; left: 20px; pointer-events: none; }
 .stage-foot { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; }
 .spot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; display: grid; place-items: center; pointer-events: none; }

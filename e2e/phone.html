@@ -20,6 +20,7 @@ apps.forEach(async (app, i) => {
   if (!q.get('refs')) f.ariaHidden = 'true';
   document.body.append(f);
   await new Promise((r) => { f.onload = r; });
+  if (!q.get('refs')) f.contentDocument.documentElement.setAttribute('aria-hidden', 'true');
   const doc = f.contentDocument, st = doc.createElement('style');
   st.textContent = '* { scrollbar-width: none }'; doc.head.append(st);
   await wait(900);

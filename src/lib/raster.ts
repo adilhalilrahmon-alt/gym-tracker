@@ -160,9 +160,9 @@ export function camera(b: BodyMesh, tall: number, yaw: number, zoom: number, sit
   const t0 = top * (1 - zoom), use = h - t0 - foot * (1 - zoom);
   const cx = Math.cos(yaw), sx = Math.sin(yaw), cp = Math.cos(0.06), sp = Math.sin(0.06), dist = 900;
   // A long lens: a little depth, no distortion.
-  const span = tall * 1.07 * (1 - zoom) + 62 * zoom, mid = tall * 0.505 * cp;
+  const span = tall * 1.07 * (1 - zoom) + 58 * zoom, mid = tall * 0.505 * cp;
   const K: Cam = { cx, sx, cp, sp, tx: 0, ty: mid, dist, f: (dist * use) / span, midX: x0 + vw / 2, midY: t0 + use / 2 };
-  if (site) { const a = b.anchors[site], k = tall / (b.top - b.floor), [x, y] = turn(K, [a[0] * k, (a[1] - b.floor) * k, a[2] * k]); K.tx = x * zoom; K.ty = mid * (1 - zoom) + y * zoom; }
+  if (site) { const a = b.anchors[site], k = tall / (b.top - b.floor), [x, y] = turn(K, [a[0] * k, (a[1] - b.floor) * k, a[2] * k]); K.tx = x * zoom; K.ty = mid * (1 - zoom) + (y + 7) * zoom; }
   return K;
 }
 const turn = (K: Cam, p: number[]) => { const q = -K.sx * p[0] + K.cx * p[2]; return [K.cx * p[0] + K.sx * p[2], K.cp * p[1] - K.sp * q, K.sp * p[1] + K.cp * q]; };
