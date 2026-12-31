@@ -71,7 +71,7 @@ export function Body3D(props: Body3DProps) {
     }
     let shift: Float32Array | null = null, lim = 0.3;
     if (t) {
-      shift = skinShift(v, t, normalsOf(b, v));
+      shift = skinShift(b, v, t, normalsOf(b, v));
       const s = Array.from(shift, Math.abs).sort((x, y) => x - y);
       lim = Math.max(0.15, Math.ceil(s[Math.floor(s.length * 0.985)] * 20) / 20);
     }

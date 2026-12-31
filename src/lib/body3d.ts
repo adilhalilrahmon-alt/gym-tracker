@@ -219,10 +219,35 @@ export function volumeL(b: BodyMesh, v: Float32Array): number {
   return s / 6000;
 }
 
-/** How far the skin moved between two shapes, in cm along the surface: + is outward. */
-export function skinShift(now: Float32Array, then: Float32Array, normals: Float32Array): Float32Array {
-  const r = new Float32Array(now.length / 3);
-  for (let i = 0; i < r.length; i++) { const j = i * 3; r[i] = (now[j] - then[j]) * normals[j] + (now[j + 1] - then[j + 1]) * normals[j + 1] + (now[j + 2] - then[j + 2]) * normals[j + 2]; }
+/**
+ * How far the skin moved between two shapes, in cm along the surface: + is outward.
+ * A slimmer trunk also carries the arms and legs inward. That isn't their own change, so along each
+ * limb the slice's average move is taken out first.
+ */
+export function skinShift(b: BodyMesh, now: Float32Array, then: Float32Array, normals: Float32Array): Float32Array {
+  const r = new Float32Array(b.nv), N = 48, lo = b.floor, span = b.top - b.floor;
+  const ramp = (from: number, to: number, y: number) => { const t = Math.max(0, Math.min(1, (y - from) / (to - from))); return t * t * (3 - 2 * t); };
+  // 0 on the trunk, 1 well down an arm or a leg.
+  const limb = (i: number) => { const y = b.rest[i * 3 + 1]; return b.arm[i] > 0.5 ? ramp(5.7, 4.3, y) : ramp(-0.9, -2.2, y); };
+  const part = (i: number) => (b.arm[i] > 0.5 ? 0 : 2) + (b.rest[i * 3] > 0 ? 1 : 0);
+  const sum = new Float64Array(4 * N * 4);
+  for (let i = 0; i < b.nv; i++) {
+    if (!limb(i)) continue;
+    const at = (part(i) * N + Math.min(N - 1, Math.floor(((b.rest[i * 3 + 1] - lo) / span) * N))) * 4;
+    for (let k = 0; k < 3; k++) sum[at + k] += now[i * 3 + k] - then[i * 3 + k];
+    sum[at + 3]++;
+  }
+  for (let i = 0; i < b.nv; i++) {
+    const j = i * 3, w = limb(i), d = [0, 1, 2].map((k) => now[j + k] - then[j + k]);
+    if (w) {
+      // Blend between neighbouring slices so no edges show.
+      const y = ((b.rest[j + 1] - lo) / span) * N - 0.5, n0 = Math.floor(y), f = y - n0, base = part(i) * N;
+      let c = 0; const m = [0, 0, 0];
+      for (const [n, g] of [[n0, 1 - f], [n0 + 1, f]]) { const at = (base + n) * 4; if (n < 0 || n >= N || !sum[at + 3]) continue; c += g; for (let k = 0; k < 3; k++) m[k] += (g * sum[at + k]) / sum[at + 3]; }
+      if (c) for (let k = 0; k < 3; k++) d[k] -= (w * m[k]) / c;
+    }
+    r[i] = d[0] * normals[j] + d[1] * normals[j + 1] + d[2] * normals[j + 2];
+  }
   return r;
 }
 
