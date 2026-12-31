@@ -261,6 +261,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
             </div>
           )}
           {!aim && <span className="muted">Type the first set below, like 135x8.</span>}
+          {n > 0 && more === 0 && !edit && items[i + 1] && <button className="btn subtle" style={{ marginTop: 6 }} onClick={() => { setOpen(i + 1); setTweak(null); }}>Next, {items[i + 1].name}</button>}
         </div>
       </section>
     );
