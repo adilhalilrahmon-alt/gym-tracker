@@ -85,7 +85,7 @@ export function Body3D(props: Body3DProps) {
       }
       return Float32Array.from(out);
     };
-    parts.current = { now: dress(b, v, look.hairStyle, mode === 'look', shift), then: t ? dress(b, t, look.hairStyle, mode === 'look', null) : null, ring: focus ? { now: ringOf(v)!, then: t ? ringOf(t) : null } : null, lim };
+    parts.current = { now: dress(b, v, look.hairStyle, true, shift), then: t ? dress(b, t, look.hairStyle, true, null) : null, ring: focus ? { now: ringOf(v)!, then: t ? ringOf(t) : null } : null, lim };
     pr.current.onLimit?.(lim / boost);
     api.current?.draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,7 +105,7 @@ export function Body3D(props: Body3DProps) {
       const l = P.look ?? LOOK, two = !!P.pair && !!s.then, V = view.current, tall = P.shape.heightCm;
       const paintOf = (change: number) => ({ skin: rgb(l.skin), hair: rgb(l.hair), brow: rgb(l.eyebrows), wear: rgb('#F0B429'), hairy: l.hairStyle !== 'bald', beard: l.facialHair === 'beard' ? 0.75 : l.facialHair === 'stubble' ? 0.25 : 0, change });
       const body = (which: 'now' | 'then', x0: number, vw: number) => {
-        const K = camera(b, tall, V.yaw, V.zoom, V.site, x0 * q, vw * q, H), fig = s[which] ?? s.now, ring = s.ring?.[which];
+        const K = camera(b, tall, V.yaw, V.zoom, V.site, x0 * q, vw * q, H, 46 * q, (two ? 94 : 68) * q), fig = s[which] ?? s.now, ring = s.ring?.[which];
         drawFigure(F!, b, fig, paintOf(P.mode === 'change' && which === 'now' && s.then ? s.lim : 0), K, x0 * q, (x0 + vw) * q);
         if (ring && V.zoom > 0.02) drawStrip(F!, ring, rgb('#FFC53D'), K, x0 * q, (x0 + vw) * q);
         return K;

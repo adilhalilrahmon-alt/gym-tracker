@@ -27,6 +27,8 @@ function albedo(P: Paint, x: number, y: number, z: number, arm: number, move: nu
   if (P.change) {
     const t = Math.max(-1, Math.min(1, move / P.change));
     blend(STILL, t > 0 ? MORE : LESS, Math.abs(t));
+    const band = y - 0.12 * z;
+    if (y > -0.88 && band < 1.68 && arm < 0.5) { const k = band > 1.5 || y < -0.72 ? 0.72 : 0.88; c[0] *= k; c[1] *= k; c[2] *= k; part = k > 0.8 ? 1 : 2; }
   } else {
     set(P.skin);
     const band = y - 0.12 * z;
@@ -148,16 +150,19 @@ export function dress(b: BodyMesh, x: Float32Array, hairStyle: AvatarFeatures['h
 /** Where a spot of the resting body sits on a body this tall, in cm from the floor. */
 export const spotAt = (b: BodyMesh, site: Site, tall: number, side = true): number[] => {
   const k = tall / (b.top - b.floor), a = b.anchors[site];
-  return [side ? a[0] * k : 0, (a[1] - b.floor) * k, a[2] * k];
+  // The shoulder's mark goes on one shoulder, clear of the chest's; the neck's sits below the chin.
+  if (site === 'shoulders') return [-b.anchors.biceps[0] * k * 0.9, (a[1] - b.floor) * k, a[2] * k * 0.4];
+  return [side ? a[0] * k : 0, (a[1] - b.floor - (site === 'neck' ? 0.22 : 0)) * k, a[2] * k];
 };
 
-/** The view: the whole body, or `zoom` of the way in on one spot. `x0`, `vw` and `h` are in pixels. */
-export function camera(b: BodyMesh, tall: number, yaw: number, zoom: number, site: Site | null, x0: number, vw: number, h: number): Cam {
+/** The view: the whole body between `top` and `foot`, or `zoom` of the way in on one spot. All in pixels but `tall`. */
+export function camera(b: BodyMesh, tall: number, yaw: number, zoom: number, site: Site | null, x0: number, vw: number, h: number, top = 0, foot = 0): Cam {
+  const t0 = top * (1 - zoom), use = h - t0 - foot * (1 - zoom);
   const cx = Math.cos(yaw), sx = Math.sin(yaw), cp = Math.cos(0.06), sp = Math.sin(0.06), dist = 900;
   // A long lens: a little depth, no distortion.
-  const span = tall * 1.16 * (1 - zoom) + 62 * zoom, mid = tall * 0.505 * cp;
-  const K: Cam = { cx, sx, cp, sp, tx: 0, ty: mid, dist, f: (dist * h) / span, midX: x0 + vw / 2, midY: h / 2 };
-  if (site) { const [x, y] = turn(K, spotAt(b, site, tall)); K.tx = x * zoom; K.ty = mid * (1 - zoom) + y * zoom; }
+  const span = tall * 1.07 * (1 - zoom) + 62 * zoom, mid = tall * 0.505 * cp;
+  const K: Cam = { cx, sx, cp, sp, tx: 0, ty: mid, dist, f: (dist * use) / span, midX: x0 + vw / 2, midY: t0 + use / 2 };
+  if (site) { const a = b.anchors[site], k = tall / (b.top - b.floor), [x, y] = turn(K, [a[0] * k, (a[1] - b.floor) * k, a[2] * k]); K.tx = x * zoom; K.ty = mid * (1 - zoom) + y * zoom; }
   return K;
 }
 const turn = (K: Cam, p: number[]) => { const q = -K.sx * p[0] + K.cx * p[2]; return [K.cx * p[0] + K.sx * p[2], K.cp * p[1] - K.sp * q, K.sp * p[1] + K.cp * q]; };

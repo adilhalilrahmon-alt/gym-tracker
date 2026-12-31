@@ -132,7 +132,7 @@ export function Body({ onWeight, onSettings }: { onWeight: () => void; onSetting
               <span className="big">{len(site.now)} <span className="small" style={{ letterSpacing: 0 }}>{unit}</span></span>
               {site.then != null && <span style={{ fontWeight: 600 }}>{signed(showLen(site.now, unit) - showLen(site.then, unit))} {unit}, {sinceText.toLowerCase()}</span>}
             </div>
-          ) : <div className="col" style={{ gap: 2 }}><h1>{goalDay ? `At ${showW(set.goalWeight, wu)} ${wu}` : sel === end ? 'Your body' : fmt(now.date, now.date.slice(0, 4) !== today.slice(0, 4))}</h1><span className="small" style={{ fontWeight: 600, maxWidth: 230, color: '#D6E9E4' }}>{goalDay ? 'A forecast from how your own weight has split so far' : how}</span></div>}
+          ) : <div className="col" style={{ gap: 2 }}><h1>{goalDay ? `At ${showW(set.goalWeight, wu)} ${wu}` : sel === end ? 'Your body' : fmt(now.date, now.date.slice(0, 4) !== today.slice(0, 4))}</h1><span className="small" style={{ fontWeight: 600, maxWidth: 142, color: '#D6E9E4' }}>{goalDay ? 'A forecast from how your own weight has split so far' : how}</span></div>}
           <button className="round" style={{ pointerEvents: 'auto' }} aria-label={site ? 'Zoom out' : 'Settings'} onClick={() => (site ? setFocus(null) : onSettings())}>{site ? Icon.close : Icon.gear}</button>
         </div>
         {mode === 'pair' && a && !site && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 66, display: 'grid', gridTemplateColumns: '1fr 1fr', textAlign: 'center', fontWeight: 700, pointerEvents: 'none' }}><span>{goalDay ? 'Today' : fmt(a.date)}</span><span>{goalDay ? 'Goal' : sel === end ? 'Today' : fmt(now.date)}</span></div>}

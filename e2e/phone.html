@@ -2,6 +2,7 @@
 <!--
   Shows a test build at iPhone size with made-up data.
   ?seed=half-year  &app=./  &key=gym-tracker:preview  &do=Body|Settings (buttons to press, by label)  &scroll=400
+  Press list also takes scroll:300 and type:text (into the last text box). Add &refs=1 to expose the app to page readers.
   Two builds side by side: app=../,./ and key=gym-tracker:v1,gym-tracker:preview and do=Me,Body
 -->
 <meta charset="utf-8"><title>Phone</title>
@@ -16,12 +17,19 @@ apps.forEach(async (app, i) => {
   const f = document.createElement('iframe');
   f.title = `app ${i + 1}`; f.style.width = `${q.get('w') ?? 402}px`; f.style.height = `${q.get('h') ?? 874}px`;
   f.src = app;
+  if (!q.get('refs')) f.ariaHidden = 'true';
   document.body.append(f);
   await new Promise((r) => { f.onload = r; });
   const doc = f.contentDocument, st = doc.createElement('style');
   st.textContent = '* { scrollbar-width: none }'; doc.head.append(st);
   await wait(900);
   for (const name of (dos[i] ?? '').split('|').filter(Boolean)) {
+    if (name.startsWith('scroll:')) { [...doc.querySelectorAll('.screen, .sheet, .log-body')].at(-1)?.scrollTo(0, +name.slice(7)); await wait(200); continue; }
+    if (name.startsWith('type:')) {
+      const el = [...doc.querySelectorAll('input:not([type=checkbox]):not([type=file]), textarea')].at(-1), W = f.contentWindow;
+      Object.getOwnPropertyDescriptor((el.tagName === 'TEXTAREA' ? W.HTMLTextAreaElement : W.HTMLInputElement).prototype, 'value').set.call(el, name.slice(5));
+      el.dispatchEvent(new W.Event('input', { bubbles: true })); await wait(300); continue;
+    }
     const all = [...doc.querySelectorAll('button, a, label, summary, [role=button]')];
     const el = all.find((x) => (x.getAttribute('aria-label') ?? x.textContent.trim()) === name) ?? all.find((x) => (x.getAttribute('aria-label') ?? x.textContent).includes(name));
     if (el) el.click(); else document.title += ` (no ${name})`;
