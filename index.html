@@ -15,6 +15,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Gabarito:wght@600;700;800&display=swap" rel="stylesheet" />
   <title>Gym Tracker</title>
+  <!-- A Home Screen app only gets the full screen on iOS 26 when its page is as tall as the screen: see src/lib/viewport.ts. -->
+  <style>@media (display-mode: standalone) { html { min-height: min(var(--screen-h, 100lvh), calc(100% + env(safe-area-inset-top, 0px))); } }</style>
+  <script>if (navigator.standalone && innerHeight > innerWidth) document.documentElement.style.setProperty('--screen-h', Math.max(screen.width, screen.height) + 'px');</script>
 </head>
 <body>
   <div id="root"></div>

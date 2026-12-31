@@ -8,20 +8,27 @@ export function useScrub(pick: (share: number) => number | null) {
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Where a finger came down. Nothing shows until it goes sideways or lifts, so scrolling past stays quiet.
+  const start = useRef<{ x: number; on: boolean } | null>(null);
   const read = (e: PointerEvent) => {
     window.clearTimeout(timer.current);
     const r = box.current!.getBoundingClientRect();
     if (r.width) setAt(pick((e.clientX - r.left) / r.width));
   };
-  const clear = () => { window.clearTimeout(timer.current); setAt(null); };
+  const clear = () => { window.clearTimeout(timer.current); start.current = null; setAt(null); };
   return {
     at,
     bind: {
       ref: box,
-      onPointerDown: read,
-      onPointerMove: (e: PointerEvent) => { if (e.pointerType === 'mouse' || e.buttons) read(e); },
+      onPointerDown: (e: PointerEvent) => { if (e.pointerType === 'mouse') read(e); else start.current = { x: e.clientX, on: false }; },
+      onPointerMove: (e: PointerEvent) => {
+        if (e.pointerType === 'mouse') { read(e); return; }
+        const s = start.current;
+        if (s && Math.abs(e.clientX - s.x) > 4) s.on = true;
+        if (s?.on) read(e);
+      },
       // After a touch the readout stays a moment, so it can be read once the finger is out of the way.
-      onPointerUp: (e: PointerEvent) => { if (e.pointerType !== 'mouse') timer.current = window.setTimeout(() => setAt(null), 2200); },
+      onPointerUp: (e: PointerEvent) => { if (e.pointerType === 'mouse' || !start.current) return; start.current = null; read(e); timer.current = window.setTimeout(() => setAt(null), 2200); },
       onPointerCancel: clear,
       onPointerLeave: (e: PointerEvent) => { if (e.pointerType === 'mouse') clear(); },
     },

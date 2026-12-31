@@ -94,20 +94,24 @@ export function Body3D(props: Body3DProps) {
   // ---- drawing ----
   useEffect(() => {
     const cv = canvas.current!, ctx = cv.getContext('2d')!;
-    let F: (Frame & { img: ImageData }) | null = null, rest = 0;
+    // One buffer for each sharpness, so going between them costs no new memory.
+    const frames: Record<number, Frame & { img: ImageData }> = {};
+    let rest = 0;
     const paint = (fine: boolean) => {
       const s = parts.current, P = pr.current, w = cv.clientWidth, h = cv.clientHeight;
       if (!s || !w || !h) return;
       // Two pixels a point while moving, four once it settles: the extra ones smooth the edges.
       const q = fine ? 4 : 2, W = Math.round(w * q), H = Math.round(h * q);
-      if (!F || F.w !== W || F.h !== H) { cv.width = W; cv.height = H; const img = ctx.createImageData(W, H); F = { w: W, h: H, img, px: new Uint32Array(img.data.buffer), z: new Float32Array(W * H), box: [0, 0, 0, 0] }; }
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      let F = frames[q];
+      if (!F || F.w !== W || F.h !== H) { const img = ctx.createImageData(W, H); F = frames[q] = { w: W, h: H, img, px: new Uint32Array(img.data.buffer), z: new Float32Array(W * H), box: [0, 0, 0, 0] }; }
       clearFrame(F);
       const l = P.look ?? LOOK, two = !!P.pair && !!s.then, V = view.current, tall = P.shape.heightCm;
       const paintOf = (change: number) => ({ skin: rgb(l.skin), hair: rgb(l.hair), brow: rgb(l.eyebrows), wear: rgb('#F0B429'), hairy: l.hairStyle !== 'bald', beard: l.facialHair === 'beard' ? 0.75 : l.facialHair === 'stubble' ? 0.25 : 0, change });
       const body = (which: 'now' | 'then', x0: number, vw: number) => {
         const K = camera(b, tall, V.yaw, V.zoom, V.site, x0 * q, vw * q, H, 46 * q, (two ? 94 : 68) * q), fig = s[which] ?? s.now, ring = s.ring?.[which];
-        drawFigure(F!, b, fig, paintOf(P.mode === 'change' && which === 'now' && s.then ? s.lim : 0), K, x0 * q, (x0 + vw) * q);
-        if (ring && V.zoom > 0.02) drawStrip(F!, ring, rgb('#FFC53D'), K, x0 * q, (x0 + vw) * q);
+        drawFigure(F, b, fig, paintOf(P.mode === 'change' && which === 'now' && s.then ? s.lim : 0), K, x0 * q, (x0 + vw) * q);
+        if (ring && V.zoom > 0.02) drawStrip(F, ring, rgb('#FFC53D'), K, x0 * q, (x0 + vw) * q);
         return K;
       };
       if (two) body('then', 0, w / 2);
@@ -146,6 +150,7 @@ export function Body3D(props: Body3DProps) {
   const spots = useRef<number[][]>([]);
   const drag = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null);
   const spin = () => { const V = view.current; cancelAnimationFrame(V.raf); if (calm()) return; const go = () => { V.yaw += V.vel; V.vel *= 0.93; api.current?.draw(); if (Math.abs(V.vel) > 0.0008) V.raf = requestAnimationFrame(go); }; V.raf = requestAnimationFrame(go); };
+  const still = useRef(false);
   const tap = (x: number, y: number) => {
     const r = canvas.current!.getBoundingClientRect();
     let best = -1, near = 46;
@@ -156,7 +161,7 @@ export function Body3D(props: Body3DProps) {
     <>
       <canvas ref={canvas} role="img" aria-label={label} tabIndex={0}
         onKeyDown={(e) => { const d = e.key === 'ArrowLeft' ? -0.2 : e.key === 'ArrowRight' ? 0.2 : 0; if (d) { view.current.yaw += d; api.current?.draw(); e.preventDefault(); } }}
-        onPointerDown={(e) => { if (view.current.zoom === 0 || view.current.zoom === 1) cancelAnimationFrame(view.current.raf); view.current.vel = 0; drag.current = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; e.currentTarget.setPointerCapture?.(e.pointerId); }}
+        onPointerDown={(e) => { if (view.current.zoom === 0 || view.current.zoom === 1) cancelAnimationFrame(view.current.raf); view.current.vel = 0; still.current = false; drag.current = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; e.currentTarget.setPointerCapture?.(e.pointerId); }}
         onPointerMove={(e) => {
           const d = drag.current; if (!d) return;
           const dx = e.clientX - d.x;
@@ -166,8 +171,10 @@ export function Body3D(props: Body3DProps) {
           drag.current = { x: e.clientX, y: e.clientY, t: now, moved: true };
           api.current?.draw();
         }}
-        onPointerUp={(e) => { const d = drag.current; drag.current = null; if (!d) return; if (!d.moved) { if (focus) onPick(null); else tap(e.clientX, e.clientY); return; } if (performance.now() - d.t > 60) view.current.vel = 0; spin(); }}
-        onPointerCancel={() => { drag.current = null; }} />
+        onPointerUp={(e) => { const d = drag.current; drag.current = null; if (!d) return; if (!d.moved) { still.current = Math.abs(e.clientY - d.y) < 10; return; } if (performance.now() - d.t > 60) view.current.vel = 0; spin(); }}
+        onPointerCancel={() => { drag.current = null; still.current = false; }}
+        // A click, not the finger lifting: iOS sends none when the touch only stopped a scroll.
+        onClick={(e) => { if (!still.current) return; still.current = false; if (focus) onPick(null); else tap(e.clientX, e.clientY); }} />
       {/* Marks only: the canvas takes the taps, so a turn can start anywhere on the body. */}
       <div ref={dots} aria-hidden="true">{SITES.map((k) => <span key={k} className="spot"><i /></span>)}</div>
     </>
