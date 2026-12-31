@@ -2,7 +2,7 @@ import { useMemo, useState, type PointerEvent } from 'react';
 import type { Workout } from '../lib/store';
 import { durationMin, parseDate, sessionsByDay, type HeatCell } from '../lib/stats';
 
-export const HEAT = ['rgba(255, 255, 255, .07)', '#1F7A80', '#36D6C3'];
+export const HEAT = ['#0C2A32', '#2C8C86', '#62DBC0'];
 
 /**
  * Six months of days. Slide a finger over the squares to read a day.

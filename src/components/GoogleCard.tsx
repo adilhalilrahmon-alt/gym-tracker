@@ -25,7 +25,7 @@ export function GoogleCard() {
 
   return (
     <section className="card col" style={{ gap: 10 }}>
-      <h2>Google Health</h2>
+      <h3>Google Health</h3>
       {!g?.connected ? (
         <>
           <span className="small muted">Pull in your Renpho weigh-ins and your Fitbit Air heart rate for each workout. Read-only: the app can't change anything in Google Health.</span>

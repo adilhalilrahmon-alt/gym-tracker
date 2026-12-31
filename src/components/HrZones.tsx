@@ -15,7 +15,7 @@ export function HrZones({ series, maxHr, guessed }: { series: (number | null)[];
           </span>
         ))}
       </div>
-      {guessed && <span className="tiny muted">Zones assume a max heart rate of {maxHr}. Set your age in Me for accurate zones.</span>}
+      {guessed && <span className="tiny muted">Zones assume a max heart rate of {maxHr}. Set your age in Settings to make them yours.</span>}
     </div>
   );
 }

@@ -33,6 +33,8 @@ export interface ParsedWorkout {
   exercises: ParsedExercise[];
   /** Lifts typed without sets yet. The logger shows "last time" and a suggestion for these. */
   pending: ParsedExercise[];
+  /** Everything typed, in order, with or without sets. */
+  items: ParsedExercise[];
 }
 
 const SPLIT_WORDS = ['day', 'push', 'pull', 'legs', 'upper', 'lower', 'arms', 'full body', 'chest', 'back', 'shoulders'];
@@ -71,7 +73,8 @@ function tokenize(text: string): { tokens: string[]; label: string | null } {
       rest = rest.slice(colon + 1);
     }
     rest = rest.replace(/:(?!\d{2}\b)/g, ' '); // keep the colon in times like 1:30
-    const parts = rest.split(',').map((p) => p.trim()).filter(Boolean);
+    // "185x6 185x6" with only spaces between is two sets as well.
+    const parts = rest.replace(/([x×*]\s*\d+)\s+(?=\+?\d+(?:\.\d+)?\s*[x×*]\s*\d)/gi, '$1, ').split(',').map((p) => p.trim()).filter(Boolean);
     parts.forEach((p, pi) => {
       if (li === 0 && pi === 0 && label === null && isLabel(p)) {
         label = titleCase(p.toLowerCase());
@@ -152,7 +155,7 @@ export function parseWorkout(text: string, ctx?: MatchContext): ParsedWorkout {
   }
 
   for (const ex of exercises) addJumpFlags(ex);
-  return { label, exercises: exercises.filter((e) => e.sets.length > 0), pending: exercises.filter((e) => e.sets.length === 0) };
+  return { label, exercises: exercises.filter((e) => e.sets.length > 0), pending: exercises.filter((e) => e.sets.length === 0), items: exercises };
 }
 
 /** Flag a set whose weight is more than 50% above or below the previous set. */
@@ -189,4 +192,10 @@ export function mergeSameLift(exercises: ParsedExercise[]): ParsedExercise[] {
     else out.push({ ...ex, sets: [...ex.sets], flags: [] });
   }
   return out;
+}
+
+/** Turn lifts and sets back into the text you would type. The logger's buttons edit the workout through this, so taps and typing stay one thing. */
+export function composeWorkout(label: string | null, items: ParsedExercise[]): string {
+  const one = (s: ParsedSet) => (s.secs ? `${s.secs}s` : s.weight == null ? `x${s.reps}` : `${s.addedWeight ? '+' : ''}${s.weight}x${s.reps}`);
+  return (label ? `${label}:\n` : '') + items.map((e) => `${e.match?.raw ?? e.name}${e.sets.length ? ` ${e.sets.map(one).join(', ')}` : ''}\n`).join('');
 }

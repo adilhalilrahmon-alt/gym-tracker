@@ -10,6 +10,9 @@ beUI (https://github.com/starc007/ui-components), MIT, Copyright (c) 2026 Saurab
   Used for: the heat map's month labels and day readout.
 Transitions.dev (https://transitions.dev), Copyright (c) 2026 Jakub Antalik, free transitions under the Transitions.dev License
   Used for: sheets, sliding tabs, page changes, the success tick.
+MakeHuman (http://www.makehumancommunity.org), body mesh and shape targets, CC0 1.0
+  Used for: the 3D body, packed into body/man.bin.
+Gabarito and Figtree typefaces, SIL Open Font License 1.1, served by Google Fonts
 
 MIT License
 

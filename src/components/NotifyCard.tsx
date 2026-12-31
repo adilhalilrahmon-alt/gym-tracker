@@ -29,7 +29,7 @@ export function NotifyCard() {
 
   return (
     <section className="card col" style={{ gap: 10 }}>
-      <h2>Notifications</h2>
+      <h3>Notifications</h3>
       {support === 'install' && <span className="small muted">Open Gym Tracker from your Home Screen icon to turn on notifications. iPhone only allows them for Home Screen apps.</span>}
       {support === 'unsupported' && <span className="small muted">This device doesn't support web notifications. iPhones need iOS 16.4 or newer.</span>}
       {support === 'ok' && state === 'denied' && <span className="small warn">Notifications are blocked. Turn them on in iPhone Settings → Notifications → Gym Tracker.</span>}
@@ -44,7 +44,7 @@ export function NotifyCard() {
           {KINDS.map(({ k, label, hint }) => (
             <label key={k} className="between" style={{ gap: 12 }}>
               <span className="col" style={{ gap: 0 }}><span style={{ fontWeight: 700 }}>{label}</span><span className="tiny muted">{hint}</span></span>
-              <input type="checkbox" checked={notify[k] !== false} onChange={(e) => actions.updateSettings({ notify: { ...notify, [k]: e.target.checked } })} style={{ width: 24, height: 24, accentColor: '#FFB547' }} />
+              <input type="checkbox" checked={notify[k] !== false} onChange={(e) => actions.updateSettings({ notify: { ...notify, [k]: e.target.checked } })} className="tog" />
             </label>
           ))}
           <div className="row">

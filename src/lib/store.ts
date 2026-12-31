@@ -48,11 +48,15 @@ export interface AvatarFeatures {
   glasses: boolean;
 }
 
-/** One body-fat result from a better method (DEXA, Bod Pod). Every estimate is calibrated to it. */
-export interface BodyRef {
+/** One result from a better method (DEXA, Bod Pod). Every scan is kept, so change between them shows. */
+export interface Scan {
   date: string;
   bodyFat: number;
   method: 'dexa' | 'bodpod' | 'other';
+  /** Weight on the report, lb. */
+  weight?: number;
+  /** Limb muscle index on the report (appendicular lean mass / height squared), kg/m2. */
+  almi?: number;
 }
 
 export type NotifyKind = 'weighIn' | 'coach' | 'weekly' | 'measure';
@@ -79,7 +83,9 @@ export interface Settings {
   tz?: string;
   notify?: Partial<Record<NotifyKind, boolean>>;
   avatar?: AvatarFeatures;
-  bodyRef?: BodyRef;
+  /** Older versions kept one scan here. The newest scan is still copied to it. */
+  bodyRef?: Scan;
+  scans?: Scan[];
 }
 
 export interface Insight {
@@ -112,7 +118,7 @@ export interface State {
   insights: Insight[];
 }
 
-const KEY = 'gym-tracker:v1';
+const KEY = (import.meta.env.VITE_KEY as string | undefined) ?? 'gym-tracker:v1';
 
 export const DEFAULT_SETTINGS: Settings = {
   goalWeight: 160,
@@ -328,6 +334,20 @@ export const actions = {
   },
   updateSettings(p: Partial<Settings>) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...p }, settingsUpdatedAt: now() }));
+  },
+  saveScans(add: Scan[]) {
+    setState((s) => {
+      const had = s.settings.scans ?? (s.settings.bodyRef ? [s.settings.bodyRef] : []);
+      const days = new Set(add.map((x) => x.date));
+      const scans = [...had.filter((x) => !days.has(x.date)), ...add].sort((a, b) => a.date.localeCompare(b.date));
+      return { ...s, settings: { ...s.settings, scans, bodyRef: scans[scans.length - 1] }, settingsUpdatedAt: now() };
+    });
+  },
+  removeScan(date: string) {
+    setState((s) => {
+      const scans = (s.settings.scans ?? (s.settings.bodyRef ? [s.settings.bodyRef] : [])).filter((x) => x.date !== date);
+      return { ...s, settings: { ...s.settings, scans, bodyRef: scans[scans.length - 1] }, settingsUpdatedAt: now() };
+    });
   },
   importData(json: string) {
     const s = JSON.parse(json) as State;
