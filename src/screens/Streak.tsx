@@ -1,98 +1,104 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { actions, todayISO, useStore } from '../lib/store';
-import { addDays, avgPerWeek, durationMin, heatmap, monthGrid, parseDate, perfectWeeks, sessionsByDay, setCount, streakBar, streakWeeks, usualStart, weekCount, weekStart, weeksTrained } from '../lib/stats';
+import { addDays, avgPerWeek, heatmap, monthGrid, parseDate, perfectWeeks, sessionsByDay, setCount, streakBar, streakWeeks, weekCount, weekStart, durationMin, workoutDay } from '../lib/stats';
+import { workoutPRs } from '../lib/insights';
+import { cleanName } from '../lib/lifts';
 import { HEAT, HeatMap } from '../components/HeatMap';
-import { Sheet } from '../components/ui';
+import { Icon, Sheet } from '../components/ui';
+import { Range, type Peak } from '../components/scenes';
+import { WorkoutView } from '../components/WorkoutView';
+import { EditWorkoutSheet } from '../components/EditWorkoutSheet';
+import type { Workout } from '../lib/store';
 
-export function Streak() {
+const WEEKS = 12;
+const day = (iso: string) => parseDate(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+
+/** One question: am I showing up? The mountains are your weeks; everything you logged hangs off the calendar. */
+export function Streak({ onLift, onSettings }: { onLift: (key: string) => void; onSettings: () => void }) {
   const s = useStore((x) => x);
-  const today = todayISO();
-  const now = new Date();
+  const today = todayISO(), now = new Date(), wk = weekStart(now);
+  const target = s.settings.weeklyTarget, frozen = s.settings.frozenWeeks ?? [], good = streakBar(target);
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
-  const [day, setDay] = useState<string | null>(null);
-  const target = s.settings.weeklyTarget;
-  const frozen = s.settings.frozenWeeks ?? [];
-  const bar = streakBar(target);
-  const streak = streakWeeks(s.workouts, target, today, frozen);
-  const perfect = perfectWeeks(s.workouts, target, today, frozen);
-  const trained = weeksTrained(s.workouts, today, frozen);
-  const avg = avgPerWeek(s.workouts, today);
-  const usual = usualStart(s.workouts);
-  const cells = heatmap(s.workouts, today);
+  const [open, setOpen] = useState<Workout[] | null>(null);
+  const [editing, setEditing] = useState<Workout | null>(null);
+  const [pick, setPick] = useState(WEEKS - 1);
+  const [q, setQ] = useState('');
+  const [shown, setShown] = useState(6);
+
+  const peaks: Peak[] = useMemo(() => Array.from({ length: WEEKS }, (_, i) => { const w = addDays(wk, -7 * (WEEKS - 1 - i)); return { week: w, n: weekCount(s.workouts, w), frozen: frozen.includes(w), now: i === WEEKS - 1 }; }), [s.workouts, wk, frozen]);
+  const streak = streakWeeks(s.workouts, target, today, frozen), perfect = perfectWeeks(s.workouts, target, today, frozen), avg = avgPerWeek(s.workouts, today);
+  const p = peaks[pick], isFrozen = frozen.includes(p.week);
+  const toggle = (w: string) => actions.updateSettings({ frozenWeeks: frozen.includes(w) ? frozen.filter((x) => x !== w) : [...frozen, w].slice(-26) });
+  const byDay = useMemo(() => sessionsByDay(s.workouts), [s.workouts]);
   const grid = monthGrid(s.workouts, ym.y, ym.m, today);
-  const byDay = sessionsByDay(s.workouts);
-  const wk = weekStart(now);
-  const lastWk = addDays(wk, -7);
-  const thisWeek = weekCount(s.workouts, wk);
+  const current = ym.y === now.getFullYear() && ym.m === now.getMonth();
   const shift = (d: number) => setYm(({ y, m }) => { const x = new Date(y, m + d, 1); return { y: x.getFullYear(), m: x.getMonth() }; });
-  const isCurrent = ym.y === now.getFullYear() && ym.m === now.getMonth();
-  const toggleFreeze = (w: string) => actions.updateSettings({ frozenWeeks: frozen.includes(w) ? frozen.filter((x) => x !== w) : [...frozen, w].slice(-26) });
-  const wkLabel = (w: string) => parseDate(w).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+  const words = cleanName(q).split(' ').filter(Boolean);
+  const list = useMemo(() => [...s.workouts].reverse().filter((w) => !words.length || words.every((x) => cleanName(`${w.label ?? ''} ${w.exercises.map((e) => e.name).join(' ')} ${w.note ?? ''}`).includes(x))), [s.workouts, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = open?.map((w) => s.workouts.find((x) => x.id === w.id)).filter((w): w is Workout => !!w) ?? [];
 
   return (
     <main className="screen">
-      <h1>Streak</h1>
-      <div className="grid3">
-        <div className="card tight col"><span className="mid" style={{ color: 'var(--gold)' }}>{streak} wk{streak === 1 ? '' : 's'}</span><span className="small muted" style={{ fontWeight: 700 }}>Streak</span><span className="tiny muted">{perfect} perfect</span></div>
-        <div className="card tight col"><span className="mid">{trained} wk{trained === 1 ? '' : 's'}</span><span className="small muted" style={{ fontWeight: 700 }}>Trained in a row</span></div>
-        <div className="card tight col"><span className="mid">{avg != null ? avg.toFixed(1) : '—'}</span><span className="small muted" style={{ fontWeight: 700 }}>Sessions / week</span>{usual && <span className="tiny muted">usually {usual}</span>}</div>
+      <div className="scene">
+        <Range peaks={peaks} target={target} good={good} picked={pick} onPick={setPick} label="Workouts in each of the last 12 weeks. Taller is more." />
+        <div className="scene-top">
+          <div className="col" style={{ gap: 0 }}><h1>{streak ? `${streak} week${streak === 1 ? '' : 's'} strong` : 'Start a streak'}</h1><span className="on" style={{ fontWeight: 600 }}>{perfect ? `${perfect} in a row at your full ${target}` : `${good} workouts keep a week alive`}</span></div>
+          <button className="round" aria-label="Settings" onClick={onSettings}>{Icon.gear}</button>
+        </div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        A week keeps your streak at <strong style={{ color: 'var(--text)' }}>{bar} session{bar > 1 ? 's' : ''}</strong>{bar < target ? <>, one short of your target of {target}. Hitting all {target} makes it a perfect week.</> : '.'} Rest days never break it.
-      </p>
 
-      <section className="card col" style={{ gap: 8 }}>
-        <strong>Away or sick?</strong>
-        <span className="small muted">Freeze a week and it won't count for or against your streak.</span>
-        <div className="row" style={{ flexWrap: 'wrap' }}>
-          <button className={`btn ${frozen.includes(wk) ? '' : 'subtle'}`} style={{ height: 40 }} aria-pressed={frozen.includes(wk)} onClick={() => toggleFreeze(wk)}>{frozen.includes(wk) ? 'This week is frozen' : 'Freeze this week'}</button>
-          <button className={`btn ${frozen.includes(lastWk) ? '' : 'subtle'}`} style={{ height: 40 }} aria-pressed={frozen.includes(lastWk)} onClick={() => toggleFreeze(lastWk)}>{frozen.includes(lastWk) ? `Week of ${wkLabel(lastWk)} is frozen` : `Freeze last week (${wkLabel(lastWk)})`}</button>
+      <div className="between" style={{ marginTop: -8 }}>
+        <div className="col" style={{ gap: 2 }}>
+          <h2>{p.now ? 'This week' : `Week of ${day(p.week)}`}</h2>
+          <span className="muted">{isFrozen ? 'Frozen. It doesn\'t count either way.' : `${p.n} of ${target} workouts${p.n >= target ? ', full target' : p.n >= good ? ', streak kept' : p.now ? '' : ', missed'}`}</span>
         </div>
-      </section>
+        <button className={`btn sm ${isFrozen ? '' : 'subtle'}`} aria-pressed={isFrozen} onClick={() => toggle(p.week)}>{isFrozen ? 'Unfreeze' : 'Freeze'}</button>
+      </div>
+      <span className="small muted">Tap a mountain to see its week. Snow means you hit {target}. Away or sick? Freeze that week and your streak skips it.{avg != null ? ` You average ${avg.toFixed(1)} a week.` : ''}</span>
 
-      <section className="card col" style={{ gap: 10 }}>
-        <div className="between"><strong>Last 6 months</strong><span className="small muted">Each square is a day</span></div>
-        <HeatMap cells={cells} workouts={s.workouts} />
-        <div className="row small muted" style={{ gap: 6 }}>
-          <span>Rest</span>
-          {HEAT.map((c) => <span key={c} style={{ width: 10, height: 10, borderRadius: 3, background: c }} />)}
-          <span>60+ min</span>
-        </div>
-      </section>
-
-      <section className="card col" style={{ gap: 10 }}>
+      <section className="card col" style={{ gap: 14 }}>
         <div className="between">
-          <button className="icon-btn" style={{ background: 'var(--card-2)' }} aria-label="Previous month" onClick={() => shift(-1)}>‹</button>
-          <div className="col" style={{ alignItems: 'center', gap: 0 }}>
-            <strong>{new Date(ym.y, ym.m, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })}</strong>
-            {isCurrent && <span className="small warn">{thisWeek} of {target} this week</span>}
-          </div>
-          <button className="icon-btn" style={{ background: 'var(--card-2)' }} aria-label="Next month" disabled={isCurrent} onClick={() => shift(1)}>›</button>
+          <button className="icon-btn" aria-label="Previous month" onClick={() => shift(-1)}>{Icon.back}</button>
+          <h2>{new Date(ym.y, ym.m, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })}</h2>
+          <button className="icon-btn" style={{ transform: 'scaleX(-1)' }} aria-label="Next month" disabled={current} onClick={() => shift(1)}>{Icon.back}</button>
         </div>
-        <div className="cal small muted" style={{ fontWeight: 800 }}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
+        <div className="cal tiny muted" style={{ fontWeight: 700 }}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
         <div className="cal">
-          {grid.map((d, i) => d
-            ? d.trained
-              ? <button key={i} className={`d on ${d.today ? 'today' : ''}`} style={{ border: 'none' }} aria-label={`Workout on ${d.date}`} onClick={() => setDay(d.date)}>{d.day}</button>
-              : <span key={i} className={`d ${d.future ? 'future' : ''} ${d.today ? 'today' : ''}`}>{d.day}</span>
-            : <span key={i} />)}
+          {grid.map((d, i) => d ? d.trained ? <button key={i} className={`d on${d.today ? ' today' : ''}`} aria-label={`Workout on ${day(d.date)}`} onClick={() => setOpen(byDay.get(d.date) ?? null)}>{d.day}</button> : <span key={i} className={`d${d.future ? ' future' : ''}${d.today ? ' today' : ''}`}>{d.day}</span> : <span key={i} />)}
         </div>
-        <span className="tiny muted">Tap a teal day to see what you did.</span>
       </section>
 
-      {day && (
-        <Sheet title={parseDate(day).toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric' })} onClose={() => setDay(null)}>
-          <div className="col" style={{ gap: 12, maxHeight: '50vh', overflowY: 'auto' }}>
-            {(byDay.get(day) ?? []).map((w) => (
-              <div key={w.id} className="col" style={{ gap: 4 }}>
-                <strong>{w.label ?? 'Workout'} <span className="small muted" style={{ fontWeight: 600 }}>· {durationMin(w)} min · {setCount(w)} sets{w.hr ? ` · HR ${w.hr.avg}` : ''}</span></strong>
-                {w.exercises.map((ex, i) => <span key={i} className="small"><span className="muted">{ex.name}:</span> {ex.sets.map((x) => (x.secs ? `${x.secs}s` : x.weight == null ? `${x.reps}` : `${x.weight}×${x.reps}`)).join(', ')}</span>)}
-                {w.note && <span className="small muted">Note: {w.note}</span>}
-              </div>
-            ))}
+      <section className="sect">
+        <h2>Six months</h2>
+        <HeatMap cells={heatmap(s.workouts, today)} workouts={s.workouts} />
+        <div className="row small muted" style={{ gap: 7 }}><span>Rest</span>{HEAT.map((c) => <span key={c} style={{ width: 13, height: 13, borderRadius: 4, background: c, boxShadow: 'inset 0 0 0 1px var(--line)' }} />)}<span>An hour or more</span></div>
+      </section>
+
+      <section className="sect">
+        <h2>Workouts</h2>
+        {s.workouts.length === 0 && <p className="muted">Nothing logged yet. Tap the + to start.</p>}
+        {s.workouts.length > 6 && <input className="input" type="search" placeholder="Find a day, lift or note" aria-label="Search workouts" value={q} onChange={(e) => { setQ(e.target.value); setShown(6); }} />}
+        {words.length > 0 && !list.length && <p className="muted">Nothing matches "{q}".</p>}
+        {list.length > 0 && (
+          <div className="rows">
+            {list.slice(0, shown).map((w) => { const prs = workoutPRs(s.workouts, w, s.settings.customLifts).length; return (
+              <button key={w.id} className="list-item" onClick={() => setOpen([w])}>
+                <span className="col grow" style={{ gap: 1 }}><strong>{w.label ?? 'Workout'}</strong><span className="small muted">{parseDate(workoutDay(w)).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })}, {durationMin(w)} min, {setCount(w)} sets</span></span>
+                {prs > 0 && <span className="gold row" style={{ gap: 4 }} aria-label={`${prs} records`}>{Icon.star}{prs > 1 ? <span className="num">{prs}</span> : null}</span>}
+                <span className="muted">{Icon.next}</span>
+              </button>
+            ); })}
           </div>
+        )}
+        {list.length > shown && <button className="btn subtle" onClick={() => setShown(shown + 20)}>Show {Math.min(20, list.length - shown)} more</button>}
+      </section>
+
+      {live.length > 0 && !editing && (
+        <Sheet title={`${live[0].label ?? 'Workout'}, ${day(workoutDay(live[0]))}`} onClose={() => setOpen(null)}>
+          {live.map((w, i) => <div key={w.id} className="col" style={{ gap: 12 }}>{i > 0 && <h2>{w.label ?? 'Workout'}</h2>}<WorkoutView w={w} onLift={(k) => { setOpen(null); onLift(k); }} onEdit={() => setEditing(w)} onGone={() => setOpen(null)} /></div>)}
         </Sheet>
       )}
+      {editing && <EditWorkoutSheet w={editing} onClose={() => setEditing(null)} />}
     </main>
   );
 }

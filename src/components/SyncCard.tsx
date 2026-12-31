@@ -27,7 +27,7 @@ export function SyncCard() {
 
   return (
     <section className="card col" style={{ gap: 10 }}>
-      <h2>Cloud backup</h2>
+      <h3>Cloud backup</h3>
       {!st.configured && <span className="small muted">Not connected yet. Your data is on this phone only.</span>}
 
       {st.configured && st.email && (

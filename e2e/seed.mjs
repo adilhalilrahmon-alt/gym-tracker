@@ -28,7 +28,46 @@ const ex = (name, key, sets, perHand = false) => ({ name, key, perHand, bodyweig
 const settings = { goalWeight: 160, weeklyTarget: 4, heightCm: 185, pinned: ['squat', 'bench-press'], reminderTime: '07:30', maxHr: 189 };
 const base = { version: 1, measurements: [], settings, active: null, tombstones: [], insights: [] };
 
+// Half a year of steady training with two scans, for looking at every page with plenty of history.
+function halfYear() {
+  const wave = (i, a) => Math.sin(i * 12.9898 + a) * 0.5; // repeatable wobble
+  const lift = (from, to, t, step = 5) => Math.round((from + (to - from) * t) / step) * step;
+  const DAYS = 190, workouts = [], weighIns = [];
+  const plan = [
+    (t) => ['Push Day', [ex('Bench Press', 'bench-press', [[lift(135, 185, t), 6], [lift(135, 185, t), 6], [lift(130, 175, t), 7]]), ex('Overhead Press', 'overhead-press', [[lift(75, 105, t), 8], [lift(75, 100, t), 8]]), ex('Lateral Raise', 'lateral-raise', [[lift(12.5, 22.5, t, 2.5), 14], [lift(12.5, 20, t, 2.5), 12]], true), ex('Tricep Pushdown', 'tricep-pushdown', [[lift(40, 60, t), 12], [lift(40, 60, t), 10]])]],
+    (t) => ['Pull Day', [ex('Lat Pulldown', 'lat-pulldown', [[lift(110, 150, t), 10], [lift(110, 145, t), 9]]), ex('Barbell Row', 'barbell-row', [[lift(105, 150, t), 8], [lift(105, 150, t), 8]]), ex('Bicep Curl', 'bicep-curl', [[lift(20, 32.5, t, 2.5), 10], [lift(20, 30, t, 2.5), 10]], true)]],
+    (t) => ['Leg Day', [ex('Squat', 'squat', [[lift(155, 245, t), 5], [lift(155, 235, t), 5], [lift(145, 215, t), 7]]), ex('Romanian Deadlift', 'romanian-deadlift', [[lift(135, 205, t), 8], [lift(135, 205, t), 8]]), ex('Leg Extension', 'leg-extension', [[lift(80, 125, t), 12], [lift(80, 120, t), 11]]), ex('Calf Raise', 'calf-raise', [[lift(90, 140, t), 14], [lift(90, 140, t), 12]])]],
+  ];
+  let n = 0;
+  for (let i = -DAYS; i < 0; i++) {
+    const t = 1 + i / DAYS, d = day(i), wd = d.getDay();
+    if (i % 7 !== -3 && i % 11 !== -2) weighIns.push({ date: date(d), weight: Math.round((204 - 21 * t + 2.4 * wave(i, 1)) * 10) / 10, source: 'scale' });
+    if ([1, 2, 4, 6].includes(wd) && !(i > -76 && i < -66) && Math.abs(wave(i, 3)) < 0.47) {
+      const [label, list] = plan[n % 3](Math.min(1, t * 1.02));
+      const w = workout(i, label, list, 55 + Math.round(20 * Math.abs(wave(i, 5))));
+      if (n % 2) { const series = Array.from({ length: 60 }, (_, q) => Math.round(112 + 26 * Math.sin(q / 4) + 10 * wave(q, i))); w.hr = { avg: 118, max: Math.max(...series), series, samples: 3600 }; }
+      workouts.push(w); n++;
+    }
+  }
+  weighIns.push({ date: date(day(0)), weight: 183.2, source: 'scale' });
+  return {
+    ...base, workouts, weighIns,
+    measurements: [
+      { date: date(day(-170)), neck: 16.2, shoulders: 49, chest: 43, biceps: 14.2, waist: 39.5, hips: 42.5, thigh: 24.5, calf: 15.6 },
+      { date: date(day(-20)), neck: 15.6, shoulders: 49.4, chest: 42, biceps: 14.5, waist: 35.6, hips: 40.2, thigh: 23.7, calf: 15.4 },
+    ],
+    settings: { ...settings, heightCm: 178, goalWeight: 175, age: 31, scans: [
+      { date: date(day(-168)), bodyFat: 28.5, method: 'dexa', weight: 202, almi: 8.3 },
+      { date: date(day(-12)), bodyFat: 20.8, method: 'dexa', weight: 184.5, almi: 8.4 },
+    ] },
+  };
+}
+
 export const SEEDS = {
+  // One very first open: nothing at all.
+  none: { ...base, workouts: [], weighIns: [], settings: { ...settings } },
+  'half-year': halfYear(),
+
   // Brand-new user: one weigh-in, nothing else.
   empty: { ...base, workouts: [], weighIns: [{ date: date(day(0)), weight: 171.2, source: 'manual' }] },
 

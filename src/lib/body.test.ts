@@ -1,65 +1,85 @@
-import { buildBodyModel, fitSlope, rfmBodyFat, PRIOR_SLOPE, dayNo, isoOf } from './body';
-import type { Measurement, WeighIn } from './store';
+import { buildBodyModel, dayNo, fatShareOf, isoOf, rfmBodyFat, scansOf, verdict } from './body';
+import type { Measurement, Scan, WeighIn } from './store';
 
+// Every number here is made up.
 const M = (date: string, waist: number, extra: Partial<Measurement> = {}): Measurement => ({ date, neck: 15.5, shoulders: 47, chest: 40, biceps: 14, waist, hips: 39, thigh: 23, calf: 15, ...extra });
 const weighs = (from: string, n: number, start: number, perDay: number, bf?: number): WeighIn[] =>
   Array.from({ length: n }, (_, i) => ({ date: isoOf(dayNo(from) + i), weight: start + perDay * i, source: 'scale' as const, ...(bf != null ? { bodyFat: bf } : {}) }));
+const scan = (date: string, bodyFat: number, weight: number, almi?: number): Scan => ({ date, bodyFat, weight, almi, method: 'dexa' });
+const H = { heightCm: 180 };
 
 describe('body model', () => {
   it('computes Relative Fat Mass like the paper', () => {
-    // 185 cm, 34 in waist (86.36 cm): 64 − 20 × 185/86.36
     expect(rfmBodyFat(34, 185)).toBeCloseTo(64 - 20 * (185 / 86.36), 1);
   });
 
-  it('shrinks a slope with no spread to the prior', () => {
-    expect(fitSlope([Math.log(170), Math.log(170)], [Math.log(34), Math.log(33)], 0.9)).toBeCloseTo(0.9, 5);
-  });
-
   it('shows exactly what was measured on tape days', () => {
-    const model = buildBodyModel(weighs('2026-11-01', 30, 180, -0.3), [M('2026-11-01', 36), M('2026-11-29', 34)], { heightCm: 185 }, '2026-11-30');
-    expect(model.at('2026-11-01').m!.waist).toBeCloseTo(36, 6);
-    expect(model.at('2026-11-29').m!.waist).toBeCloseTo(34, 6);
-    expect(model.at('2026-11-01').measured).toBe(true);
-    expect(model.at('2026-11-15').measured).toBe(false);
+    const model = buildBodyModel(weighs('2026-05-01', 30, 190, -0.3), [M('2026-05-01', 36), M('2026-05-29', 34)], H, '2026-05-30');
+    expect(model.at('2026-05-01').m.waist).toBeCloseTo(36, 6);
+    expect(model.at('2026-05-29').m.waist).toBeCloseTo(34, 6);
+    expect(model.at('2026-05-01').taped).toBe(true);
+    expect(model.at('2026-05-15').fromTape).toBe(14);
   });
 
-  it('moves the shape with daily weight between tape days', () => {
-    const ms = [M('2026-11-01', 36)];
-    const model = buildBodyModel(weighs('2026-11-01', 40, 180, -0.25), ms, { heightCm: 185 }, '2026-12-10');
-    const a = model.at('2026-11-01').m!, b = model.at('2026-12-10').m!;
-    // Weight dropped ~5%: the waist shrinks and more than the calf does, in relative terms.
-    expect(b.waist).toBeLessThan(a.waist - 1);
-    expect(b.waist / a.waist).toBeLessThan(b.calf / a.calf);
-    expect(model.slopes.waist).toBeCloseTo(PRIOR_SLOPE.waist, 5);
+  it('keeps every scan and is exact on each', () => {
+    const scans = [scan('2026-03-01', 24, 200), scan('2026-06-01', 20, 190)];
+    const model = buildBodyModel([], [], { ...H, scans }, '2026-06-10');
+    const a = model.at('2026-03-01'), b = model.at('2026-06-01');
+    expect(model.start).toBe('2026-03-01');
+    expect(a.bf!).toBeCloseTo(24, 6);
+    expect(b.bf!).toBeCloseTo(20, 6);
+    expect(a.fatLb!).toBeCloseTo(48, 6);
+    expect(b.leanLb!).toBeCloseTo(152, 6);
+    expect(a.bfSource).toBe('scan');
+    expect(model.at('2026-04-10').bfSource).toBe('between');
+    expect(model.at('2026-06-09').bfSource).toBe('since');
   });
 
-  it('learns a personal slope from tape history', () => {
-    // Waist barely moved while weight dropped 10 lb: the fitted slope falls below the prior.
-    const ws = weighs('2026-09-01', 90, 185, -0.12);
-    const ms = [M('2026-09-07', 35), M('2026-10-07', 34.9), M('2026-11-06', 34.8)];
-    const model = buildBodyModel(ws, ms, { heightCm: 185 }, '2026-12-01');
-    expect(model.slopes.waist).toBeLessThan(PRIOR_SLOPE.waist);
+  it('losing fat shows at the waist first, losing lean at the arms', () => {
+    const run = (bf2: number) => { const m = buildBodyModel([], [], { ...H, scans: [scan('2026-03-01', 24, 200), scan('2026-06-01', bf2, 190)] }, '2026-06-01'); return { a: m.at('2026-03-01').m, b: m.at('2026-06-01').m }; };
+    const fatLoss = run(20), leanLoss = run(25.263); // same weight change: all fat, or all lean
+    const pct = (r: { a: Record<string, number>; b: Record<string, number> }, k: string) => (r.b[k] / r.a[k] - 1) * 100;
+    expect(pct(fatLoss, 'waist')).toBeLessThan(pct(fatLoss, 'biceps') - 1);
+    expect(pct(leanLoss, 'biceps')).toBeLessThan(pct(leanLoss, 'waist') - 0.5);
   });
 
-  it('calibrates body fat to a reference scan', () => {
-    const ws = weighs('2026-11-01', 30, 180, -0.2, 22);
-    const ms = [M('2026-11-01', 36)];
-    const plain = buildBodyModel(ws, ms, { heightCm: 185 }, '2026-11-30').at('2026-11-01');
-    const cal = buildBodyModel(ws, ms, { heightCm: 185, bodyRef: { date: '2026-11-01', bodyFat: 27, method: 'dexa' } }, '2026-11-30');
-    expect(plain.bfSource).toBe('blend');
-    expect(cal.at('2026-11-01').bf).toBeCloseTo(27, 5);
-    expect(cal.at('2026-11-01').bfSource).toBe('scan');
-    expect(cal.at('2026-11-30').bf!).toBeLessThan(27);
-    const d = cal.at('2026-11-30');
-    expect(d.fatLb! + d.leanLb!).toBeCloseTo(d.weight!, 5);
+  it('follows limb muscle when a scan reports it', () => {
+    const b = buildBodyModel([], [], { ...H, scans: [scan('2026-03-01', 20, 190, 8.6), scan('2026-06-01', 20, 190, 8)] }, '2026-06-01');
+    const p = b.at('2026-03-01').m, q = b.at('2026-06-01').m;
+    expect(q.thigh).toBeLessThan(p.thigh);
+    expect(q.chest).toBeGreaterThan(p.chest); // same lean mass, so what left the limbs is in the trunk
   });
 
-  it('works with weight only, and with tape only', () => {
-    const w = buildBodyModel(weighs('2026-11-01', 5, 171, 0, 20), [], { heightCm: 185 }, '2026-11-05').at('2026-11-05');
-    expect(w.m).toBeNull();
-    expect(w.bf).toBeCloseTo(20, 5);
-    const t = buildBodyModel([], [M('2026-11-01', 36), M('2026-11-11', 34)], { heightCm: 185 }, '2026-11-11').at('2026-11-06');
-    expect(t.m!.waist).toBeCloseTo(35, 5);
+  it('splits weight after the last scan with a share your scans teach it', () => {
+    expect(fatShareOf([{ w: 200, fat: 48 }])).toBeCloseTo(0.75, 6);
+    expect(fatShareOf([{ w: 200, fat: 48 }, { w: 190, fat: 46 }])).toBeLessThan(0.5);
+    const m = buildBodyModel([...weighs('2026-06-01', 7, 190, 0), ...weighs('2026-06-20', 10, 184, 0)], [], { ...H, scans: [scan('2026-06-07', 20, 190)] }, '2026-06-29');
+    const a = m.at('2026-06-07'), b = m.at('2026-06-29');
+    expect(a.fatLb! - b.fatLb!).toBeCloseTo(0.75 * 6, 1);
+  });
+
+  it('reads the one scan an older version saved', () => {
+    expect(scansOf({ bodyRef: { date: '2026-01-02', bodyFat: 22, method: 'dexa' } })).toHaveLength(1);
+    expect(scansOf({ bodyRef: { date: '2026-01-02', bodyFat: 22, method: 'dexa' }, scans: [] })).toHaveLength(0);
+  });
+
+  it('works with weight only, tape only, and nothing', () => {
+    const w = buildBodyModel(weighs('2026-05-01', 5, 171, 0, 20), [], H, '2026-05-05').at('2026-05-05');
+    expect(w.bf!).toBeCloseTo(20, 5);
+    expect(w.fromTape).toBeNull();
+    expect(w.m.waist).toBeGreaterThan(28);
+    const t = buildBodyModel([], [M('2026-05-01', 36), M('2026-05-11', 34)], H, '2026-05-11').at('2026-05-06');
+    expect(t.m.waist).toBeCloseTo(35, 1);
     expect(t.weight).toBeNull();
+    expect(buildBodyModel([], [], H, '2026-05-01').at('2026-05-01').m.chest).toBeCloseTo(39.4, 0);
+  });
+
+  it('says plainly what a change was', () => {
+    const m = (bf2: number, w2: number) => { const x = buildBodyModel([], [], { ...H, scans: [scan('2026-03-01', 24, 200), scan('2026-06-01', bf2, w2)] }, '2026-06-01'); return verdict(x.at('2026-03-01'), x.at('2026-06-01'), (n) => n.toFixed(1))!; };
+    expect(m(20, 190).tone).toBe('good');
+    expect(m(24.5, 193).head).toMatch(/lean/);
+    expect(m(24.5, 193).tone).toBe('watch');
+    expect(m(24, 200).tone).toBe('flat');
+    expect(m(26, 208).head).toMatch(/fat/);
   });
 });

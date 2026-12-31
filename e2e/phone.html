@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Shows a test build at iPhone size with made-up data. ?seed=half-year&app=./&key=gym-tracker:preview -->
+<meta charset="utf-8"><title>Phone</title>
+<style>body{margin:0;background:#888;display:flex;gap:16px;justify-content:center}iframe{border:0;width:402px;height:874px;border-radius:0}</style>
+<body><script type="module">
+import { SEEDS } from './seed.mjs';
+const q = new URLSearchParams(location.search), seed = q.get('seed');
+if (seed) localStorage.setItem(q.get('key') ?? 'gym-tracker:preview', JSON.stringify(SEEDS[seed]));
+const f = document.createElement('iframe');
+f.title = 'app'; f.style.width = `${q.get('w') ?? 402}px`; f.style.height = `${q.get('h') ?? 874}px`;
+f.src = q.get('app') ?? './';
+document.body.append(f);
+</script>

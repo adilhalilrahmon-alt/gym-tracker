@@ -38,7 +38,7 @@ export function LiftPicker({ title, hint, suggested = [], newName, exclude, onPi
         <div className="col" style={{ gap: 6 }}>
           <span className="small" style={{ fontWeight: 800 }}>Which muscle group is it?</span>
           <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
-            {GROUPS.map((g) => <button key={g.id} className="btn subtle" style={{ height: 40 }} onClick={() => pickNew(g.id)}>{g.label}</button>)}
+            {GROUPS.map((g) => <button key={g.id} className="btn subtle"  onClick={() => pickNew(g.id)}>{g.label}</button>)}
           </div>
         </div>
       )}

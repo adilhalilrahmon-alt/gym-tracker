@@ -50,7 +50,7 @@ export function Check({ size = 24 }: { size?: number }) {
 }
 
 /** Shown only while the coach is writing (Libraries.dev, "Thinking orbs"). */
-export function Orb({ ink = '255,181,71' }: { ink?: string }) {
+export function Orb({ ink = '255,197,61' }: { ink?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current, ctx = c?.getContext('2d');

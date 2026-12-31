@@ -1,4 +1,4 @@
-import { parseWorkout, formatSet } from './parser';
+import { composeWorkout, parseWorkout, formatSet } from './parser';
 
 const sets = (txt: string, i = 0) => parseWorkout(txt).exercises[i].sets.map(formatSet);
 
@@ -55,5 +55,14 @@ Dumbbell raise 30x15, 30x8`);
   it('uses remembered names', () => {
     const w = parseWorkout('dumbbell raise 30x15', { aliases: { 'dumbbell raise': 'lateral-raise' } });
     expect(w.exercises[0]).toMatchObject({ key: 'lateral-raise', name: 'Lateral Raise', perHand: true });
+  });
+
+  it('survives a round trip through the logger buttons', () => {
+    const w = parseWorkout('Leg day: sqaut 225x5, 185x6x2\npull ups x8, +25x5\nplank 60s, 1:30\nhack squat');
+    const again = parseWorkout(composeWorkout(w.label, w.items));
+    expect(again.label).toBe('Leg Day');
+    expect(again.items.map((e) => [e.key, e.sets.map(formatSet)])).toEqual(w.items.map((e) => [e.key, e.sets.map(formatSet)]));
+    expect(again.pending.map((e) => e.key)).toEqual(['hack-squat']);
+    expect(composeWorkout(null, w.items.slice(1, 2))).toBe('pull ups x8, +25x5\n');
   });
 });

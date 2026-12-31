@@ -25,7 +25,7 @@ export function EditWorkoutSheet({ w, onClose }: { w: Workout; onClose: () => vo
   return (
     <Sheet title="Edit workout" onClose={onClose}>
       <textarea className="input" rows={5} value={text} onChange={(e) => setText(e.target.value)} aria-label="Workout text" />
-      <div className="col" style={{ gap: 6, maxHeight: '18vh', overflowY: 'auto' }}>
+      <div className="col" style={{ gap: 6, maxHeight: '22vh', overflowY: 'auto' }}>
         {parsed.exercises.map((ex, i) => (
           <div key={i} className="col">
             <span className="small" style={{ fontWeight: 800 }}>{ex.name}{ex.perHand ? ' (per hand)' : ''}</span>
@@ -33,7 +33,7 @@ export function EditWorkoutSheet({ w, onClose }: { w: Workout; onClose: () => vo
           </div>
         ))}
       </div>
-      <div className="grid3">
+      <div className="grid2">
         <div className="field"><label htmlFor="e-date">Date</label><input id="e-date" className="input" type="date" max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="field"><label htmlFor="e-time">Start</label><input id="e-time" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
         <div className="field"><label htmlFor="e-min">Minutes</label><input id="e-min" className="input" inputMode="numeric" value={mins} onChange={(e) => setMins(e.target.value)} /></div>

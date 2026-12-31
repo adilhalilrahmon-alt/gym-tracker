@@ -47,7 +47,7 @@ export interface Bar { y: number; title: string; value: string; tick?: string }
  */
 export function BarChart({ bars, color, height = 130, label, yFmt = (v) => String(Math.round(v)), open }: { bars: Bar[]; color: string; height?: number; label: string; yFmt?: (v: number) => string; open?: boolean }) {
   const id = useId().replace(/:/g, '');
-  const W = 320, H = height + 14, pad = { l: 34, r: 6, t: 10, b: 24 };
+  const W = 320, H = height + 14, pad = { l: 36, r: 6, t: 10, b: 24 };
   const slot = (W - pad.l - pad.r) / Math.max(1, bars.length), w = Math.min(26, slot * 0.68);
   const { at, bind } = useScrub((s) => { const i = Math.floor((s * W - pad.l) / slot); return bars.length ? Math.min(bars.length - 1, Math.max(0, i)) : null; });
   const top = Math.max(1, ...bars.map((b) => b.y));
@@ -63,8 +63,8 @@ export function BarChart({ bars, color, height = 130, label, yFmt = (v) => Strin
         </defs>
         {[0, top / 2, top].map((v) => (
           <g key={v}>
-            <line x1={pad.l} x2={W - pad.r} y1={sy(v)} y2={sy(v)} stroke="rgba(255,255,255,.07)" strokeDasharray="2 4" />
-            <text x={pad.l - 6} y={sy(v) + 4} textAnchor="end" fontSize="10" fill="#A7AECB">{yFmt(v)}</text>
+            <line x1={pad.l} x2={W - pad.r} y1={sy(v)} y2={sy(v)} stroke="rgba(214,240,235,.14)" strokeDasharray="2 4" />
+            <text x={pad.l - 6} y={sy(v) + 4} textAnchor="end" fontSize="11.5" fill="#A8C5C2">{yFmt(v)}</text>
           </g>
         ))}
         {bars.map((b, i) => {
@@ -72,7 +72,7 @@ export function BarChart({ bars, color, height = 130, label, yFmt = (v) => Strin
           return (
             <g key={i} opacity={at == null || at === i ? 1 : 0.45}>
               {h > 0 && <rect x={cx(i) - w / 2} y={sy(0) - h} width={w} height={h} rx={Math.min(5, h / 2)} fill={at === i ? color : `url(#${last ? 'o' : 'h'}${id})`} stroke={last ? color : 'none'} strokeWidth="1.2" strokeDasharray="3 3" />}
-              {b.tick && <text x={cx(i)} y={H - 6} textAnchor="middle" fontSize="10" fill="#A7AECB">{b.tick}</text>}
+              {b.tick && <text x={cx(i)} y={H - 6} textAnchor="middle" fontSize="11.5" fill="#A8C5C2">{b.tick}</text>}
             </g>
           );
         })}

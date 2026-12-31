@@ -8,6 +8,7 @@ export function useBodyModel() {
   const measurements = useStore((s) => s.measurements);
   const heightCm = useStore((s) => s.settings.heightCm);
   const bodyRef = useStore((s) => s.settings.bodyRef);
+  const scans = useStore((s) => s.settings.scans);
   const today = todayISO();
-  return useMemo(() => buildBodyModel(weighIns, measurements, { heightCm, bodyRef }, today), [weighIns, measurements, heightCm, bodyRef, today]);
+  return useMemo(() => buildBodyModel(weighIns, measurements, { heightCm, scans, bodyRef }, today), [weighIns, measurements, heightCm, scans, bodyRef, today]);
 }
