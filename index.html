@@ -57,6 +57,7 @@
       }, true);
       addEventListener('unhandledrejection', function (e) { note('Promise: ' + ((e.reason && e.reason.message) || e.reason)); });
       setTimeout(function () { if (!live()) help(first || 'Nothing appeared after 10 seconds'); }, 10000);
+      if (location.hash === '#help') help('Opened by hand');
     })();
   </script>
   <script type="module" src="./src/main.tsx"></script>

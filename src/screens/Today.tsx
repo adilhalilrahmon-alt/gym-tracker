@@ -74,7 +74,7 @@ export function Today({ onWeight, onGo, onLift, onLog, onCoach, onSettings }: { 
 
   // ---- coach ----
   const recent = s.insights.find((i) => (i.kind === 'workout' || i.kind === 'weekly') && Date.now() - Date.parse(i.created_at) < 3 * 864e5);
-  const note = recent ? recent.text.split('\n').filter((l) => l.trim())[0].replace(/^\W*verdict\W*:?\s*/i, '').replace(/^#+\s*|\*\*/g, '') : homeNote(s, today);
+  const note = recent?.text.trim() ? recent.text.trim().split('\n')[0].replace(/^\W*verdict\W*:?\s*/i, '').replace(/^#+\s*|\*\*/g, '') : homeNote(s, today);
 
   // ---- resting heart rate (from the Fitbit, refreshed by the server) ----
   let rest: { date: string; bpm: number }[] = [];
