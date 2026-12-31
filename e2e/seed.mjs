@@ -67,6 +67,13 @@ export const SEEDS = {
   // One very first open: nothing at all.
   none: { ...base, workouts: [], weighIns: [], settings: { ...settings } },
   'half-year': halfYear(),
+  // Started weighing in last month, with one scan from long before that.
+  'late-start': { ...halfYear(), weighIns: halfYear().weighIns.slice(-40).map((w) => ({ ...w, weight: Math.round((w.weight + 14) * 10) / 10 })), workouts: halfYear().workouts.slice(-14),
+    measurements: halfYear().measurements.slice(-1),
+    settings: { ...halfYear().settings, goalWeight: 180, scans: [
+      { date: date(day(-131)), bodyFat: 25.1, method: 'dexa', weight: 214, almi: 9.4 },
+      { date: date(day(-9)), bodyFat: 24.3, method: 'dexa', weight: 198.5, almi: 8.7 },
+    ] } },
 
   // Brand-new user: one weigh-in, nothing else.
   empty: { ...base, workouts: [], weighIns: [{ date: date(day(0)), weight: 171.2, source: 'manual' }] },

@@ -185,7 +185,7 @@ export function Body({ onWeight, onSettings }: { onWeight: () => void; onSetting
           {MEASURE_KEYS.map((k) => { const y = (b ?? now).m[k], d = a ? showLen(y, unit) - showLen(a.m[k], unit) : 0, flat = Math.abs(d) < 0.1; return (
             <button key={k} className="list-item" style={{ minHeight: 50, padding: '8px 0' }} aria-pressed={focus === k} onClick={(e) => { setFocus(focus === k ? null : k); e.currentTarget.closest('.screen')?.scrollTo({ top: 0, behavior: 'smooth' }); }}>
               <strong className="grow">{NAME[k]}</strong>
-              {a && <span className={flat ? 'muted' : (d < 0) === WANT_SMALLER[k] ? 'up' : 'warn'}>{flat ? 'same' : signed(d)}</span>}
+              {a && <span className={flat ? 'muted' : WANT_SMALLER[k] ? (d < 0 ? 'up' : 'warn') : d > 0 ? 'up' : 'muted'}>{flat ? 'same' : signed(d)}</span>}
               <span className="num" style={{ fontSize: 21, minWidth: 74, textAlign: 'right' }}>{len(y)} <span className="tiny muted">{unit}</span></span>
             </button>
           ); })}

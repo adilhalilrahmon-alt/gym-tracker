@@ -65,4 +65,8 @@ Dumbbell raise 30x15, 30x8`);
     expect(again.pending.map((e) => e.key)).toEqual(['hack-squat']);
     expect(composeWorkout(null, w.items.slice(1, 2))).toBe('pull ups x8, +25x5\n');
   });
+
+  it('reads sets with only spaces between them', () => {
+    expect(parseWorkout('Bench press 185x6 185x5 180 x 6').exercises[0].sets).toEqual([{ weight: 185, reps: 6 }, { weight: 185, reps: 5 }, { weight: 180, reps: 6 }]);
+  });
 });

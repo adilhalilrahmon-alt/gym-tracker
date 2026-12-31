@@ -73,7 +73,8 @@ function tokenize(text: string): { tokens: string[]; label: string | null } {
       rest = rest.slice(colon + 1);
     }
     rest = rest.replace(/:(?!\d{2}\b)/g, ' '); // keep the colon in times like 1:30
-    const parts = rest.split(',').map((p) => p.trim()).filter(Boolean);
+    // "185x6 185x6" with only spaces between is two sets as well.
+    const parts = rest.replace(/([x×*]\s*\d+)\s+(?=\+?\d+(?:\.\d+)?\s*[x×*]\s*\d)/gi, '$1, ').split(',').map((p) => p.trim()).filter(Boolean);
     parts.forEach((p, pi) => {
       if (li === 0 && pi === 0 && label === null && isLabel(p)) {
         label = titleCase(p.toLowerCase());
