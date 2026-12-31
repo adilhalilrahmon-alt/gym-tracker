@@ -1,7 +1,7 @@
 // App-shell cache: works offline after the first visit.
-const CACHE = 'gym-tracker-v4';
+const CACHE = 'gym-tracker-v5';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './body/man.bin'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
@@ -9,22 +9,9 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-  // The body mesh and the fonts never change, so they come from the cache first.
-  if (url.pathname.endsWith('/body/man.bin') || url.hostname === 'fonts.gstatic.com' || url.hostname === 'fonts.googleapis.com') {
-    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      const copy = res.clone();
-      if (res.ok || res.type === 'opaque') caches.open(CACHE).then((c) => c.put(e.request, copy));
-      return res;
-    })));
-    return;
-  }
-  if (url.origin !== self.location.origin) return;
-  // The page itself skips the browser's own cache, so a new version shows on the next open.
-  const page = e.request.mode === 'navigate' || url.pathname.endsWith('/index.html');
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
   e.respondWith(
-    (page ? fetch(url.href, { cache: 'no-store', credentials: 'same-origin' }) : fetch(e.request))
+    fetch(e.request)
       .then((res) => {
         const copy = res.clone();
         if (res.ok) caches.open(CACHE).then((c) => c.put(e.request, copy));

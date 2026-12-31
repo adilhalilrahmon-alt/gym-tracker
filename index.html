@@ -15,12 +15,50 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Gabarito:wght@600;700;800&display=swap" rel="stylesheet" />
   <title>Gym Tracker</title>
-  <!-- A Home Screen app only gets the full screen on iOS 26 when its page is as tall as the screen: see src/lib/viewport.ts. -->
-  <style>@media (display-mode: standalone) { html { min-height: min(var(--screen-h, 100lvh), calc(100% + env(safe-area-inset-top, 0px))); } }</style>
-  <script>if (navigator.standalone && innerHeight > innerWidth) document.documentElement.style.setProperty('--screen-h', Math.max(screen.width, screen.height) + 'px');</script>
 </head>
 <body>
   <div id="root"></div>
+  <!-- If the app can't start, this shows why instead of a blank screen. Plain code on purpose: it has to work when nothing else does. It never clears saved data. -->
+  <script>
+    (function () {
+      var first = '', shown = false;
+      function live() { var r = document.getElementById('root'), a = r && r.firstElementChild; return !!a && a.getBoundingClientRect().height > 100; }
+      function help(why) {
+        if (shown) return; shown = true;
+        var key = 'gym-tracker:v1', data = '', note = '';
+        try { data = localStorage.getItem(key) || ''; } catch (e) { note = 'storage: ' + e; }
+        var box = document.createElement('div');
+        box.id = 'help';
+        box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;overflow:auto;background:#0C2A32;color:#FBF4E6;font:17px/1.45 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 28px) 22px 40px;-webkit-user-select:text;user-select:text';
+        function add(tag, text, css) { var e = document.createElement(tag); e.textContent = text; e.style.cssText = css || ''; box.appendChild(e); return e; }
+        var btn = 'display:block;width:100%;min-height:54px;margin:12px 0 0;border:0;border-radius:27px;font:700 18px -apple-system,system-ui,sans-serif;';
+        add('h1', 'Gym Tracker couldn\u2019t open', 'font-size:28px;line-height:1.15;margin:0 0 12px');
+        add('p', data ? 'Your data is still saved on this phone. A screenshot of this page is enough to find the fault.' : 'A screenshot of this page is enough to find the fault.', 'margin:0 0 14px');
+        var w = document.documentElement;
+        add('p', why + '\n' + ['v5', innerWidth + 'x' + innerHeight, 'screen ' + screen.width + 'x' + screen.height, navigator.standalone ? 'home screen' : 'browser', 'page ' + w.scrollHeight, 'saved ' + data.length, note, (/OS [\d_]+|Version\/[\d.]+/.exec(navigator.userAgent) || [''])[0]].filter(Boolean).join(', '), 'margin:0;padding:14px;border-radius:14px;background:#08212A;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px');
+        add('button', 'Try again', btn + 'background:#FFC53D;color:#0C2A32;margin-top:20px').onclick = function () { location.reload(); };
+        if (data) add('button', 'Copy my data', btn + 'background:#1D4B55;color:#FBF4E6').onclick = function () {
+          var b = this, t = document.createElement('textarea');
+          t.value = data; t.readOnly = true; t.style.cssText = 'width:100%;height:120px;margin-top:12px;font-size:16px;box-sizing:border-box';
+          if (!box.querySelector('textarea')) box.appendChild(t);
+          t = box.querySelector('textarea'); t.focus(); t.select(); t.setSelectionRange(0, data.length);
+          var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* the box is there to copy by hand */ }
+          b.textContent = ok ? 'Copied. Paste it into Notes to keep it' : 'Hold the box below and choose Copy';
+        };
+        if (live()) add('button', 'Back to the app', btn + 'background:transparent;color:#A8C5C2').onclick = function () { box.remove(); shown = false; };
+        document.body.appendChild(box);
+      }
+      window.__help = help;
+      function note(why) { first = first || why; setTimeout(function () { if (!live()) help(first); }, 1500); }
+      addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t.tagName === 'SCRIPT') note('A part of the app didn\u2019t load: ' + String(t.src).split('/').pop());
+        else if (t === window || !t || !t.tagName) note((e.message || 'Error') + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : ''));
+      }, true);
+      addEventListener('unhandledrejection', function (e) { note('Promise: ' + ((e.reason && e.reason.message) || e.reason)); });
+      setTimeout(function () { if (!live()) help(first || 'Nothing appeared after 10 seconds'); }, 10000);
+    })();
+  </script>
   <script type="module" src="./src/main.tsx"></script>
 </body>
 </html>

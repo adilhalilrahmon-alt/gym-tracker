@@ -12,6 +12,7 @@ import { WeightSheet } from './components/WeightSheet';
 import { LiftDetail } from './components/LiftDetail';
 import { Icon, Sheet } from './components/ui';
 import { usePill } from './components/motion';
+import { Guard } from './components/Guard';
 
 type Tab = 'today' | 'lifts' | 'body' | 'streak';
 const TABS: { id: Tab; label: string; icon: JSX.Element }[] = [
@@ -90,10 +91,12 @@ export function App() {
 
   return (
     <div className={`app${back.current ? ' back' : ''}`}>
+      <Guard key={tab}>
       {tab === 'today' && <Today onWeight={() => setWeight(true)} onGo={setTab} onLift={setLift} onLog={log} onCoach={() => setCoach(true)} onSettings={gear} />}
       {tab === 'lifts' && <Lifts onLift={setLift} onLog={() => log()} onSettings={gear} />}
       {tab === 'body' && <Body onWeight={() => setWeight(true)} onSettings={gear} />}
       {tab === 'streak' && <Streak onLift={setLift} onSettings={gear} />}
+      </Guard>
 
       <div className="dock" {...(lift || logging || coach || settings ? { inert: '' as unknown as boolean } : {})}>
         <nav ref={nav} className={`nav ${navHidden ? 'hidden' : ''}`} aria-label="Main">

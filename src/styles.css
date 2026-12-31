@@ -45,11 +45,11 @@ button, summary, label, .nav, .seg { -webkit-user-select: none; user-select: non
 a { color: var(--sun); }
 :focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 
-/* In the page's flow, not fixed: iOS doesn't draw fixed boxes past a short viewport (lib/viewport.ts). */
+/* In the page's flow, never fixed: with the height from main.tsx the page is as tall as the screen, and iOS then draws all of it. */
 .app { position: relative; height: var(--app-h, 100%); display: flex; flex-direction: column; overflow: hidden; background: var(--ground); }
 .screen { flex: 1; min-height: 0; overscroll-behavior: contain; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 0 18px calc(var(--nav-h) + var(--nav-gap) + 40px); display: flex; flex-direction: column; gap: 14px; position: relative; }
 .screen > *, .sheet > * { flex-shrink: 0; }
-.overlay { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--ground); animation: overlay-in .32s var(--out); }
+.overlay { position: fixed; top: 0; left: 0; right: 0; height: var(--app-h, 100%); z-index: 10; display: flex; flex-direction: column; background: var(--ground); animation: overlay-in .32s var(--out); }
 .overlay .screen { padding: calc(14px + var(--safe-t)) 18px calc(var(--safe-b) + 28px); }
 .app > .screen { animation: page-in .28s var(--out); }
 .app.back > .screen { animation-name: page-back; }
