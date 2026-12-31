@@ -79,9 +79,9 @@ a { color: var(--gold); }
 
 /* Rolling digits */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.roll { position: relative; display: inline-flex; vertical-align: bottom; line-height: 1.15em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.roll { position: relative; display: inline-flex; vertical-align: baseline; line-height: 1.15em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .roll-track { display: inline-flex; height: 1.15em; }
-.roll-col { display: inline-block; height: 1.15em; overflow: hidden; }
+.roll-col { display: inline-block; height: 1.15em; overflow: hidden; margin: 0 -.025em; }
 .roll-stack { display: flex; flex-direction: column; }
 .roll-stack > span { display: block; height: 1.15em; text-align: center; }
 
@@ -152,6 +152,7 @@ button.card:active { transform: scale(.98); }
 .small { font-size: 13px; }
 .tiny { font-size: 11px; }
 .big { font-family: Manrope, sans-serif; font-size: 40px; font-weight: 400; line-height: 1; letter-spacing: -.035em; }
+.big .small { letter-spacing: 0; }
 .mid { font-family: Manrope, sans-serif; font-size: 26px; font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
 .up { color: var(--teal); font-weight: 700; }
 .warn { color: var(--gold); font-weight: 700; }
