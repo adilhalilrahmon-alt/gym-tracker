@@ -37,7 +37,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
             <div className="field"><label htmlFor="r-w">Weight on the report, {u}</label><input id="r-w" className="input" inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} /></div>
             <div className="field"><label htmlFor="r-almi">ALMI, if it has one</label><input id="r-almi" className="input" inputMode="decimal" value={almi} onChange={(e) => setAlmi(e.target.value)} /></div>
           </div>
-          <span className="small muted">ALMI is the muscle in your arms and legs for your height. It lets their size follow their own muscle.</span>
+          <span className="small muted">ALMI is the muscle in your arms and legs for your height. With it, your limbs change with their own muscle.</span>
         </>
       ) : (
         <>

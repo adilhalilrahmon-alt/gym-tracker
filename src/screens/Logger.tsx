@@ -73,6 +73,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
   const [saved, setSaved] = useState<{ line: string; prs: PR[]; label: string } | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [picking, setPicking] = useState<ParsedExercise | null>(null);
+  // null: the last lift with sets, or the first one. -1: the one just added at the end.
   const [open, setOpen] = useState<number | null>(null);
   const [edit, setEdit] = useState<{ i: number; j: number } | null>(null);
   const [tweak, setTweak] = useState<{ i: number; n: number; set: ParsedSet } | null>(null);
@@ -103,7 +104,8 @@ export function Logger({ onClose }: { onClose: () => void }) {
   const flagKey = (ex: ParsedExercise, j: number) => `${ex.key}:${j}:${ex.sets[j]?.weight}`;
   const flagged = items.flatMap((ex) => ex.flags.filter((f) => f.kind === 'jump' && !kept.has(flagKey(ex, f.setIndex))).map((f) => flagKey(ex, f.setIndex)));
   const total = parsed.exercises.reduce((n, e) => n + e.sets.length, 0);
-  const cur = open != null && open < items.length ? open : items.length - 1;
+  const started = items.reduce((at, e, i) => (e.sets.length ? i : at), 0);
+  const cur = open === -1 ? items.length - 1 : Math.min(open ?? started, items.length - 1);
 
   // Rest clock: restarts each time a set is added.
   useEffect(() => {
@@ -125,7 +127,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
       if (got.length) write((it) => { it[cur].sets.push(...got); return it; });
     } else {
       actions.setActiveText(`${text.replace(/\s+$/, '')}${text.trim() ? '\n' : ''}${t}\n`);
-      setOpen(null);
+      setOpen(-1);
     }
     setDraft(''); setEdit(null); setTweak(null);
     requestAnimationFrame(() => end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }));
@@ -297,7 +299,7 @@ export function Logger({ onClose }: { onClose: () => void }) {
 
       {!raw && (
         <form className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          {nextUp.length > 0 && !draft && <div className="chips">{nextUp.map(([k, name]) => <button key={k} type="button" onClick={() => { write((it) => it.concat(parseWorkout(name, ctx).items)); setOpen(null); setEdit(null); setTweak(null); }}>+ {name}</button>)}</div>}
+          {nextUp.length > 0 && !draft && <div className="chips">{nextUp.map(([k, name]) => <button key={k} type="button" onClick={() => { write((it) => it.concat(parseWorkout(name, ctx).items)); setOpen(-1); setEdit(null); setTweak(null); }}>+ {name}</button>)}</div>}
           <div className="row">
             <textarea ref={box} className="input" rows={Math.min(5, draft.split('\n').length)} aria-label="Type a lift or sets" placeholder={items.length ? 'Next lift, or sets like 185x6' : 'Leg day: squat 225x5, 185x6'} value={draft}
               enterKeyHint="done" autoCapitalize="none" autoCorrect="off"
