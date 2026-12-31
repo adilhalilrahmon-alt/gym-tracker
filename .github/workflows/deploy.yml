@@ -22,21 +22,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # Temporary: the redesign branch as an offline preview at /next/, sample data only.
-      - uses: actions/checkout@v4
-        with:
-          ref: redesign
-          path: next-src
-      - working-directory: next-src
-        env:
-          VITE_OFFLINE: '1'
-          VITE_KEY: 'gym-tracker:preview'
-        run: |
-          npm ci
-          npm test
-          npx tsc --noEmit
-          npx vite build --outDir ../dist/next
-          cp e2e/phone.html e2e/seed.mjs ../dist/next/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
